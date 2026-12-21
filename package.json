@@ -1,8 +1,8 @@
 {
-  "name": "athletix-android",
+  "name": "athletix-pro-android",
   "version": "1.0.0",
   "private": true,
-  "description": "ATHLETIX Android app built with Capacitor",
+  "description": "ATHLETIX PRO Android app built with Capacitor",
   "scripts": {
     "prepare:web": "node scripts/prepare-web.mjs",
     "android:add": "npm run prepare:web && cap add android",
