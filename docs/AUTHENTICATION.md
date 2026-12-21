@@ -1,18 +1,41 @@
-# Authentification ATHLETIX PRO — règles de base
+# Authentification ATHLETIX PRO
 
-Ce dossier prépare l'intégration future d'une authentification gérée par Supabase Auth.
+## État actuel
 
-## Règles à respecter
+La page `auth.html` utilise Supabase Auth pour l'inscription par e-mail et mot de passe, la connexion, la confirmation d'adresse e-mail et la demande de réinitialisation du mot de passe.
 
-- L'inscription est refusée si la personne a moins de 13 ans selon la date de naissance déclarée.
-- Les profils 13–17 ans et 18+ sont distingués afin de pouvoir appliquer des parcours et protections adaptés.
-- La date de naissance ne doit pas être copiée dans le profil sportif ni conservée par ce module de décision.
-- La vérification de date déclarée n'est pas, à elle seule, une preuve d'âge. Une méthode proportionnée et respectueuse de la vie privée devra être étudiée avant la mise en production.
-- Supabase Auth doit gérer les mots de passe, les sessions, la confirmation d'adresse e-mail et la réinitialisation. ATHLETIX PRO ne doit jamais enregistrer un mot de passe en clair.
-- La clé Supabase `service_role` ne doit jamais être intégrée à l'application ou au navigateur.
-- Les données privées devront être protégées par des politiques RLS, avec un accès limité au compte concerné.
-- Ne pas supposer qu'un utilisateur mineur est dispensé de toute autorisation ou obligation légale : les règles applicables devront être vérifiées avant publication.
+- Page de compte : `auth.html`
+- Logique navigateur : `auth.js`
+- SDK : `@supabase/supabase-js@2.120.1`, version épinglée via CDN.
+- Le navigateur utilise uniquement la clé **publishable** du projet. Aucune clé `service_role` ou clé secrète n'est intégrée au dépôt.
+- Les mots de passe sont transmis directement à Supabase Auth ; ATHLETIX PRO ne les enregistre pas.
+- La date de naissance est contrôlée pour appliquer le seuil déclaré de 13 ans, mais n'est pas enregistrée dans le profil ni dans les métadonnées Auth.
+- Le nom affiché est stocké comme métadonnée Auth ; il ne doit jamais être utilisé pour autoriser l'accès aux données.
+- La page de compte n'est pas encore reliée à l'entrée de l'application principale. Cette intégration reste à faire.
 
-## Limite actuelle
+## Configuration Supabase à terminer dans le tableau de bord
 
-Le module `registration-policy.mjs` vérifie uniquement la cohérence de la date déclarée et le seuil de 13 ans. Il ne crée pas de compte, ne contacte aucun serveur et ne constitue pas un contrôle d'identité ou d'âge.
+Dans **Authentication → URL Configuration** du projet ATHLETIX-PRO :
+
+1. Site URL : `https://sacha310811.github.io/Athletix-pro/`
+2. Ajouter aux Redirect URLs :
+   - `https://sacha310811.github.io/Athletix-pro/auth.html`
+   - `https://sacha310811.github.io/Athletix-pro/auth.html?confirmed=1`
+   - `https://sacha310811.github.io/Athletix-pro/auth.html?recovery=1`
+
+Conserver la confirmation d'e-mail activée. Ne pas activer la confirmation automatique des comptes.
+
+## Limites importantes avant une ouverture publique
+
+La date de naissance saisie par une personne est une déclaration, pas une preuve d'âge. Il faut définir une méthode d'assurance de l'âge proportionnée et respectueuse de la vie privée, et valider les obligations applicables aux mineurs en Belgique/UE avant d'ouvrir l'inscription au public.
+
+Le SMTP par défaut de Supabase peut être limité pour des tests. Avant une diffusion réelle, configurer et tester un fournisseur SMTP adapté.
+
+L'application principale n'est pas encore verrouillée derrière une session. Ne pas considérer cette page comme une mise en production complète : l'étape suivante sera de protéger l'accès à l'app, puis de lier chaque donnée à l'identifiant Auth avec les politiques RLS déjà créées.
+
+## Sécurité
+
+- Ne jamais ajouter une clé `service_role` ou une clé secrète au code client.
+- La clé publishable est destinée à être visible dans le navigateur ; la sécurité des données repose aussi sur les politiques RLS.
+- Les métadonnées modifiables par l'utilisateur ne doivent jamais servir de preuve d'âge, de rôle ou de permission.
+- Les politiques RLS doivent continuer à limiter chaque ligne à `auth.uid()`.
