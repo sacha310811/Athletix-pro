@@ -6,7 +6,7 @@ function calendarAddDays(d,n){const x=new Date(d.getFullYear(),d.getMonth(),d.ge
 function calendarDateLabel(key,opts){return new Date(key+'T12:00:00').toLocaleDateString('fr-BE',opts||{weekday:'long',day:'numeric',month:'short'})}
 function calendarDefaultEvents(start,end){
  let prefs={tuesday:'strength',wednesday:'strength',thursday:'run'};
- try{prefs={...prefs,...JSON.parse(localStorage.getItem('athletix_pro_athletix_run_preferences_v1')||'{}')}}catch(e){}
+ try{prefs={...prefs,...JSON.parse(localStorage.getItem('athletix_pro_run_preferences_v1')||'{}')}}catch(e){}
  const phase='2027-03-01',out=[];
  for(let d=new Date(start.getFullYear(),start.getMonth(),start.getDate(),12);d<=end;d.setDate(d.getDate()+1)){
   const key=localDateKey(d),day=d.getDay(),pre=key<phase;let event=null;
