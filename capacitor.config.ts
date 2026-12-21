@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.sacha310811.athletix',
-  appName: 'ATHLETIX',
+  appId: 'com.sacha310811.athletixpro',
+  appName: 'ATHLETIX PRO',
   webDir: 'www',
   plugins: {
     LocalNotifications: {
