@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
-<meta name="application-name" content="ATHLETIX 7.20">
+<meta name="application-name" content="ATHLETIX PRO 7.20">
 <link rel="manifest" href="manifest.webmanifest?v=7.20.1">
 <link rel="icon" href="athletix-37.svg?v=445" type="image/svg+xml">
-<title>ATHLETIX 7.20</title>
+<title>ATHLETIX PRO 7.20</title>
 <style>
 :root{color-scheme:dark;--bg:#09090b;--panel:#151518;--panel2:#202024;--line:#333338;--text:#f5f5f6;--muted:#a1a1aa;--mint:#ff3038;--blue:#ff777d;--orange:#ff9b72;--red:#ff4b52}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding:0 0 calc(82px + env(safe-area-inset-bottom))}
@@ -600,7 +600,7 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
 </style>
 </head>
 <body>
-<header class="app-header"><button class="menu-toggle" type="button" aria-label="Ouvrir le menu" onclick="toggleMainMenu()">☰</button><div class="brand"><span class="brand-mark" role="img" aria-label="Logo ATHLETIX"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 53 27 10h10l18 43H43L32 27 21 53Z" fill="#fff"/><path d="M23 39h18" stroke="#ff3038" stroke-width="5" stroke-linecap="round"/></svg></span> ATHLETIX <span class="version">7.20</span></div><div class="sub">TON ESPACE SPORTIF</div></header>
+<header class="app-header"><button class="menu-toggle" type="button" aria-label="Ouvrir le menu" onclick="toggleMainMenu()">☰</button><div class="brand"><span class="brand-mark" role="img" aria-label="Logo ATHLETIX"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 53 27 10h10l18 43H43L32 27 21 53Z" fill="#fff"/><path d="M23 39h18" stroke="#ff3038" stroke-width="5" stroke-linecap="round"/></svg></span> ATHLETIX PRO <span class="version">7.20</span></div><div class="sub">TON ESPACE SPORTIF</div></header>
 <div id="mainMenuBackdrop" class="menu-backdrop hide" onclick="toggleMainMenu(false)"></div>
 <aside id="mainMenu" class="main-menu hide" aria-label="Menu principal">
  <div class="menu-heading">TON ESPACE</div>
@@ -957,7 +957,7 @@ if(!Array.isArray(data.calendarHiddenDefaults))data.calendarHiddenDefaults=[];
 if(!Array.isArray(data.records))data.records=[];
 if(!Array.isArray(data.bodyMeasurements))data.bodyMeasurements=[];
 if(!Array.isArray(data.calendarHiddenDefaults))data.calendarHiddenDefaults=[];
-function loadData(){try{let saved=JSON.parse(localStorage.getItem(DB));if(saved&&Array.isArray(saved.entries))return saved;let oldSets=JSON.parse(localStorage.getItem('athletix_v2_sets')||'null')||JSON.parse(localStorage.getItem('athletix_entries_v1')||'[]')||[];let oldSessions=JSON.parse(localStorage.getItem('athletix_v2_sessions')||'[]')||[];let oldWell=JSON.parse(localStorage.getItem('athletix_v2_well')||'{}')||{};let migrated={entries:oldSets.map(x=>({exercise:x.e||x.exercise||'Exercice',sets:1,reps:Number(x.r||x.reps||0),load:Number(x.l||x.load||0),effort:'ok',date:x.date||new Date().toISOString().slice(0,10),iso:x.iso||new Date().toISOString(),sessionId:x.sid||null})),sessions:oldSessions.map(x=>({id:x.id||Date.now(),type:x.type||'Ancienne séance',date:x.date||new Date().toISOString().slice(0,10),entries:0})),wellness:Object.keys(oldWell).length?[{date:new Date().toISOString().slice(0,10),fatigue:oldWell.fatigue||'mid',sleep:Number(oldWell.sleep||0),pain:oldWell.pain||'no',hockey:'no'}]:[]};if(migrated.entries.length||migrated.sessions.length||migrated.wellness.length)localStorage.setItem(DB,JSON.stringify(migrated));return migrated}catch(e){return{entries:[],sessions:[],wellness:[]}}}
+function loadData(){try{let saved=JSON.parse(localStorage.getItem(DB));if(saved&&Array.isArray(saved.entries))return saved;let oldSets=JSON.parse(localStorage.getItem('athletix_pro_athletix_v2_sets')||'null')||JSON.parse(localStorage.getItem('athletix_pro_athletix_entries_v1')||'[]')||[];let oldSessions=JSON.parse(localStorage.getItem('athletix_pro_athletix_v2_sessions')||'[]')||[];let oldWell=JSON.parse(localStorage.getItem('athletix_pro_athletix_v2_well')||'{}')||{};let migrated={entries:oldSets.map(x=>({exercise:x.e||x.exercise||'Exercice',sets:1,reps:Number(x.r||x.reps||0),load:Number(x.l||x.load||0),effort:'ok',date:x.date||new Date().toISOString().slice(0,10),iso:x.iso||new Date().toISOString(),sessionId:x.sid||null})),sessions:oldSessions.map(x=>({id:x.id||Date.now(),type:x.type||'Ancienne séance',date:x.date||new Date().toISOString().slice(0,10),entries:0})),wellness:Object.keys(oldWell).length?[{date:new Date().toISOString().slice(0,10),fatigue:oldWell.fatigue||'mid',sleep:Number(oldWell.sleep||0),pain:oldWell.pain||'no',hockey:'no'}]:[]};if(migrated.entries.length||migrated.sessions.length||migrated.wellness.length)localStorage.setItem(DB,JSON.stringify(migrated));return migrated}catch(e){return{entries:[],sessions:[],wellness:[]}}}
 function save(){localStorage.setItem(DB,JSON.stringify(data))}
 function today(){return new Date().toISOString().slice(0,10)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1147,7 +1147,7 @@ function viewCoachExercise(name){
 }
 function renderPlan(){
  const r=readiness();
- let runPrefsForPlan={tuesday:'strength',wednesday:'strength',thursday:'run'};try{runPrefsForPlan={...runPrefsForPlan,...JSON.parse(localStorage.getItem('athletix_run_preferences_v1')||'{}')}}catch(e){}
+ let runPrefsForPlan={tuesday:'strength',wednesday:'strength',thursday:'run'};try{runPrefsForPlan={...runPrefsForPlan,...JSON.parse(localStorage.getItem('athletix_pro_athletix_run_preferences_v1')||'{}')}}catch(e){}
  const beforeMarch=new Date().toISOString().slice(0,10)<'2027-03-01';
  const tCard=document.getElementById('tuesdayStrengthCard'),wCard=document.getElementById('wednesdayStrengthCard'),hCard=document.getElementById('thursdayStrengthCard');
  if(tCard)tCard.classList.toggle('hide',!['strength','both'].includes(runPrefsForPlan.tuesday));
@@ -1795,11 +1795,11 @@ function renderBodyMeasurements(){
  const level=document.getElementById('strengthExperienceLevel');if(level){const sessions=data.sessions.length,entries=data.entries.length,prs=(data.records||[]).length;let label='Début du suivi',detail='Enregistre quelques séances pour construire tes premiers repères.';if(sessions>=12||entries>=35||prs>=5){label='Suivi bien établi';detail='Tu as assez d’historique pour observer tes habitudes et tes records.'}else if(sessions>=4||entries>=10||prs>=2){label='Premiers repères';detail='Tes séances commencent à former un historique utile.'}level.innerHTML='<div class="stat"><strong>'+label+'</strong><span>'+sessions+' séances · '+entries+' séries · '+prs+' records ajoutés</span></div><p class="small">'+detail+'</p>'}
 }
 
-function exportData(){let backup={format:'ATHLETIX_BACKUP',version:1,exportedAt:new Date().toISOString(),data:data,sessionReminders:(()=>{try{return JSON.parse(localStorage.getItem('athletix_session_reminders_v1')||'null')}catch(e){return null}})(),runData:(()=>{try{return JSON.parse(localStorage.getItem('athletix_run_data_v1')||'null')}catch(e){return null}})()};let blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download='athletix-sauvegarde-complete.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-function importData(ev){let f=ev.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{try{let parsed=JSON.parse(reader.result),d=parsed&&parsed.format==='ATHLETIX_BACKUP'?parsed.data:parsed;if(!d||!Array.isArray(d.entries)||!Array.isArray(d.sessions)||!Array.isArray(d.wellness))throw 0;data=d;if(!Array.isArray(data.calendarEvents))data.calendarEvents=[];if(parsed&&parsed.format==='ATHLETIX_BACKUP'&&parsed.sessionReminders)localStorage.setItem('athletix_session_reminders_v1',JSON.stringify(parsed.sessionReminders));if(parsed&&parsed.format==='ATHLETIX_BACKUP'&&parsed.runData)localStorage.setItem('athletix_run_data_v1',JSON.stringify(parsed.runData));save();render();renderSessionReminderSettings?.();renderRun?.();alert('Sauvegarde importée. Tes données et paramètres compatibles ont été restaurés.')}catch(e){alert('Ce fichier ne semble pas être une sauvegarde ATHLETIX valide.')}};reader.readAsText(f)}
+function exportData(){let backup={format:'ATHLETIX_BACKUP',version:1,exportedAt:new Date().toISOString(),data:data,sessionReminders:(()=>{try{return JSON.parse(localStorage.getItem('athletix_pro_athletix_session_reminders_v1')||'null')}catch(e){return null}})(),runData:(()=>{try{return JSON.parse(localStorage.getItem('athletix_pro_athletix_run_data_v1')||'null')}catch(e){return null}})()};let blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download='athletix-sauvegarde-complete.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function importData(ev){let f=ev.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{try{let parsed=JSON.parse(reader.result),d=parsed&&parsed.format==='ATHLETIX_BACKUP'?parsed.data:parsed;if(!d||!Array.isArray(d.entries)||!Array.isArray(d.sessions)||!Array.isArray(d.wellness))throw 0;data=d;if(!Array.isArray(data.calendarEvents))data.calendarEvents=[];if(parsed&&parsed.format==='ATHLETIX_BACKUP'&&parsed.sessionReminders)localStorage.setItem('athletix_pro_athletix_session_reminders_v1',JSON.stringify(parsed.sessionReminders));if(parsed&&parsed.format==='ATHLETIX_BACKUP'&&parsed.runData)localStorage.setItem('athletix_pro_athletix_run_data_v1',JSON.stringify(parsed.runData));save();render();renderSessionReminderSettings?.();renderRun?.();alert('Sauvegarde importée. Tes données et paramètres compatibles ont été restaurés.')}catch(e){alert('Ce fichier ne semble pas être une sauvegarde ATHLETIX valide.')}};reader.readAsText(f)}
 
 /* ATHLETIX 5.0 — rappels locaux pour les jours de séance */
-const SESSION_REMINDER_KEY='athletix_session_reminders_v1';
+const SESSION_REMINDER_KEY='athletix_pro_athletix_session_reminders_v1';
 let athletixSWRegistration=null,sessionReminderTimer=null;
 function getSessionReminderSettings(){try{return JSON.parse(localStorage.getItem(SESSION_REMINDER_KEY))||{enabled:false,time:'08:00',sent:[]}}catch(e){return{enabled:false,time:'08:00',sent:[]}}}
 function saveSessionReminderSettings(settings){localStorage.setItem(SESSION_REMINDER_KEY,JSON.stringify(settings))}
