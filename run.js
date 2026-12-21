@@ -1,5 +1,5 @@
 /* ATHLETIX 7.2 — espace course : programme, sorties, objectifs et PR */
-const RUN_DB_KEY='athletix_run_data_v1', RUN_PREF_KEY='athletix_run_preferences_v1';
+const RUN_DB_KEY='athletix_pro_run_data_v1', RUN_PREF_KEY='athletix_pro_run_preferences_v1';
 const RUN_PHASE_DATE='2027-03-01';
 function runLoadData(){try{const d=JSON.parse(localStorage.getItem(RUN_DB_KEY)||'null');if(d&&Array.isArray(d.sessions)&&Array.isArray(d.goals))return d}catch(e){}return{goal:null,goals:[],sessions:[],planStart:'2026-12-14'}}
 let runData=runLoadData();
