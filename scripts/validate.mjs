@@ -9,7 +9,7 @@ const required = [
   'index.html', 'run.js', 'sw.js', 'calendar.js',
   'manifest.webmanifest', 'exercise-library.json',
   'anatomy-map.js', 'athletix-37.svg', 'athletix-app-38.svg',
-  'scripts/prepare-web.mjs', 'capacitor.config.ts'
+  'scripts/prepare-web.mjs', 'capacitor.config.ts', 'src/modules/profile/sport-profile.mjs', 'scripts/validate-profile.mjs'
 ];
 for (const file of required) {
   try { await access(join(root, file)); }
@@ -76,6 +76,9 @@ if (!capacitor.includes('com.sacha310811.athletixpro')) throw new Error('Identif
 // Validate the first modular architecture foundation.
 const architectureTest = spawnSync(process.execPath, ['scripts/validate-architecture.mjs'], { cwd: root, encoding: 'utf8' });
 if (architectureTest.status !== 0) throw new Error('Validation architecture échouée :\n' + architectureTest.stderr + architectureTest.stdout);
+
+const profileTest = spawnSync(process.execPath, ['scripts/validate-profile.mjs'], { cwd: root, encoding: 'utf8' });
+if (profileTest.status !== 0) throw new Error('Validation du profil sportif échouée :\\n' + profileTest.stderr + profileTest.stdout);
 
 console.log('ATHLETIX PRO 7.20.1 : contrôles statiques réussis.');
 console.log('Scripts intégrés : ' + inlineScripts.length + ' | Exercices : ' + (Array.isArray(exercises) ? exercises.length : 'JSON chargé'));
