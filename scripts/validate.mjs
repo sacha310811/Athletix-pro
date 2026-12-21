@@ -72,5 +72,10 @@ const exercises = JSON.parse(await readFile(join(root, 'exercise-library.json'),
 if (!manifest.name.includes('ATHLETIX PRO') || manifest.id === './') throw new Error('Identité PWA ATHLETIX PRO invalide.');
 const capacitor = await readFile(join(root, 'capacitor.config.ts'), 'utf8');
 if (!capacitor.includes('com.sacha310811.athletixpro')) throw new Error('Identifiant Android ATHLETIX PRO invalide.');
+
+// Validate the first modular architecture foundation.
+const architectureTest = spawnSync(process.execPath, ['scripts/validate-architecture.mjs'], { cwd: root, encoding: 'utf8' });
+if (architectureTest.status !== 0) throw new Error('Validation architecture échouée :\n' + architectureTest.stderr + architectureTest.stdout);
+
 console.log('ATHLETIX PRO 7.20.1 : contrôles statiques réussis.');
 console.log('Scripts intégrés : ' + inlineScripts.length + ' | Exercices : ' + (Array.isArray(exercises) ? exercises.length : 'JSON chargé'));
