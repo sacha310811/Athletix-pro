@@ -21,11 +21,18 @@ for (const token of [
   '<title>ATHLETIX PRO 7.20</title>',
   'content="ATHLETIX PRO 7.20"',
   'athletix_pro_v2_sets',
+  'athletix_pro_run_data_v1',
+  'athletix_pro_run_preferences_v1',
   'id="mainMenu"',
   'id="menuStrength"',
   'id="menuRunning"'
 ]) {
   if (!index.includes(token)) throw new Error('Élément ATHLETIX PRO absent : ' + token);
+const runSource = await readFile(join(root, 'run.js'), 'utf8');
+const calendarSource = await readFile(join(root, 'calendar.js'), 'utf8');
+if (!runSource.includes("RUN_DB_KEY='athletix_pro_run_data_v1'") || !runSource.includes("RUN_PREF_KEY='athletix_pro_run_preferences_v1'")) throw new Error('Clés de course ATHLETIX PRO incorrectes.');
+if (!calendarSource.includes("athletix_pro_run_preferences_v1")) throw new Error('Clé de calendrier ATHLETIX PRO incorrecte.');
+if (runSource.includes("'athletix_run_data_v1'") || runSource.includes("'athletix_run_preferences_v1'")) throw new Error('Anciennes clés de course partagées détectées.');
 }
 
 const inlineScripts = [];
