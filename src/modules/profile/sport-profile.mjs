@@ -56,7 +56,7 @@ export function createSportProfile(input = {}) {
 
 /** Store séparé : aucune lecture/écriture des anciennes clés ATHLETIX. */
 export function createSportProfileStore(storage) {
-  const db = createNamespacedStorage(storage, 'athletix-pro:profile');
+  const db = createNamespacedStorage(storage, 'athletix-pro-profile');
   const KEY = 'sport-profile-v1';
   return Object.freeze({
     load() {
