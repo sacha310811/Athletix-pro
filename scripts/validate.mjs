@@ -76,10 +76,15 @@ for (const token of ['supabase.auth.signUp', 'supabase.auth.signInWithPassword',
   if (!authSource.includes(token)) throw new Error('Fonction d’authentification manquante : ' + token);
 }
 if (authSource.includes('service_role') || authSource.includes('sb_secret_')) throw new Error('Une clé serveur/secrète ne doit jamais apparaître dans le client.');
-const authTemp = join(temp, 'auth-module.mjs');
-await writeFile(authTemp, authSource);
-const authCheck = spawnSync(process.execPath, ['--check', authTemp], { encoding: 'utf8' });
-if (authCheck.status !== 0) throw new Error('Syntaxe invalide dans auth.js :\\n' + authCheck.stderr);
+const authTempDir = await mkdtemp(join(tmpdir(), 'athletix-pro-auth-check-'));
+try {
+  const authTemp = join(authTempDir, 'auth-module.mjs');
+  await writeFile(authTemp, authSource);
+  const authCheck = spawnSync(process.execPath, ['--check', authTemp], { encoding: 'utf8' });
+  if (authCheck.status !== 0) throw new Error('Syntaxe invalide dans auth.js :\\n' + authCheck.stderr);
+} finally {
+  await rm(authTempDir, { recursive: true, force: true });
+}
 
 const manifest = JSON.parse(await readFile(join(root, 'manifest.webmanifest'), 'utf8'));
 const exercises = JSON.parse(await readFile(join(root, 'exercise-library.json'), 'utf8'));
