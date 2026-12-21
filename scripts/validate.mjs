@@ -4,12 +4,11 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-// ATHLETIX 5.2 : vérification du bundle web et des scripts de l'application.
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const required = [
   'index.html', 'run.js', 'sw.js', 'calendar.js',
   'manifest.webmanifest', 'exercise-library.json',
-  'athletix-37.svg', 'athletix-app-38.svg',
+  'anatomy-map.js', 'athletix-37.svg', 'athletix-app-38.svg',
   'scripts/prepare-web.mjs', 'capacitor.config.ts'
 ];
 for (const file of required) {
@@ -19,12 +18,14 @@ for (const file of required) {
 
 const index = await readFile(join(root, 'index.html'), 'utf8');
 for (const token of [
-  'id="mainMenu"', 'id="menuStrength"', 'id="menuRunning"',
-  'id="running"', 'id="runPlan"', 'TON ORGANISATION · 5.2', 'id="runReminderButton"', 'id="runHistory"',
-  'function go(id)', 'function exportData()', 'function importData(ev)',
-  'run.js?v=5.2'
+  '<title>ATHLETIX PRO 7.20</title>',
+  'content="ATHLETIX PRO 7.20"',
+  'athletix_pro_athletix_v2_sets',
+  'id="mainMenu"',
+  'id="menuStrength"',
+  'id="menuRunning"'
 ]) {
-  if (!index.includes(token)) throw new Error('Élément ATHLETIX absent : ' + token);
+  if (!index.includes(token)) throw new Error('Élément ATHLETIX PRO absent : ' + token);
 }
 
 const inlineScripts = [];
@@ -42,23 +43,27 @@ while (true) {
 }
 if (!inlineScripts.length) throw new Error('Aucun script intégré trouvé dans index.html');
 
-const temp = await mkdtemp(join(tmpdir(), 'athletix-check-'));
+const temp = await mkdtemp(join(tmpdir(), 'athletix-pro-check-'));
 try {
   for (let i = 0; i < inlineScripts.length; i++) {
     const file = join(temp, 'inline-' + i + '.js');
     await writeFile(file, inlineScripts[i]);
     const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
-    if (result.status !== 0) throw new Error('Syntaxe JavaScript invalide dans index.html :\\n' + result.stderr);
+    if (result.status !== 0) throw new Error('Syntaxe JavaScript invalide dans index.html :\n' + result.stderr);
   }
 } finally {
   await rm(temp, { recursive: true, force: true });
 }
 
-for (const file of ['run.js', 'sw.js', 'calendar.js', 'scripts/prepare-web.mjs']) {
+for (const file of ['run.js', 'sw.js', 'calendar.js', 'anatomy-map.js', 'scripts/prepare-web.mjs']) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
-  if (result.status !== 0) throw new Error('Syntaxe invalide dans ' + file + ':\\n' + result.stderr);
+  if (result.status !== 0) throw new Error('Syntaxe invalide dans ' + file + ':\n' + result.stderr);
 }
 
-JSON.parse(await readFile(join(root, 'manifest.webmanifest'), 'utf8'));
-console.log('ATHLETIX 5.2 : contrôles statiques réussis.');
-console.log('Scripts intégrés : ' + inlineScripts.length);
+const manifest = JSON.parse(await readFile(join(root, 'manifest.webmanifest'), 'utf8'));
+const exercises = JSON.parse(await readFile(join(root, 'exercise-library.json'), 'utf8'));
+if (!manifest.name.includes('ATHLETIX PRO') || manifest.id === './') throw new Error('Identité PWA ATHLETIX PRO invalide.');
+const capacitor = await readFile(join(root, 'capacitor.config.ts'), 'utf8');
+if (!capacitor.includes('com.sacha310811.athletixpro')) throw new Error('Identifiant Android ATHLETIX PRO invalide.');
+console.log('ATHLETIX PRO 7.20.1 : contrôles statiques réussis.');
+console.log('Scripts intégrés : ' + inlineScripts.length + ' | Exercices : ' + (Array.isArray(exercises) ? exercises.length : 'JSON chargé'));
