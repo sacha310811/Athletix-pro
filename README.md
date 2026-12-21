@@ -2,14 +2,16 @@
 
 ATHLETIX PRO est le projet indépendant construit à partir de la base ATHLETIX 7.20.1.
 
-## Déploiement web
+## Publication web
 Le site est publié avec GitHub Pages depuis la branche `main` via GitHub Actions.
+
+**Activation initiale requise :** dans GitHub, ouvrir `Settings → Pages`, puis dans `Build and deployment`, choisir `GitHub Actions` comme source. Le workflow publiera ensuite automatiquement l'application à chaque mise à jour de `main`.
 
 ## Identité indépendante
 - Application : ATHLETIX PRO
 - Version de départ : 7.20.1
 - Identifiant Android : `com.sacha310811.athletixpro`
-- Données locales et cache hors ligne séparés de l'application ATHLETIX d'origine.
+- Stockage local, préférences calendrier et cache hors ligne séparés de l'application ATHLETIX d'origine.
 
 ## Projet
 Ce dépôt est indépendant de `sacha310811/Athletix`. Les développements ATHLETIX PRO doivent être réalisés ici, sans modifier le dépôt ATHLETIX personnel.
