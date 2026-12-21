@@ -20,7 +20,7 @@ const index = await readFile(join(root, 'index.html'), 'utf8');
 for (const token of [
   '<title>ATHLETIX PRO 7.20</title>',
   'content="ATHLETIX PRO 7.20"',
-  'athletix_pro_athletix_v2_sets',
+  'athletix_pro_v2_sets',
   'id="mainMenu"',
   'id="menuStrength"',
   'id="menuRunning"'
