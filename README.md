@@ -1,13 +1,15 @@
-# ATHLETIX 3.1
+# ATHLETIX PRO — version 7.20.1
 
-## Mise à jour
-Importe et remplace sur GitHub Pages les fichiers `index.html` et `sw.js`.
-Garde aussi une sauvegarde JSON de tes données avant toute mise à jour.
+ATHLETIX PRO est le projet indépendant construit à partir de la base ATHLETIX 7.20.1.
 
-## Changements
-- Accueil simplifié avec moins d'informations et des actions directes.
-- Coach plus pertinent : tient compte des derniers efforts enregistrés par exercice et explique ses ajustements.
-- Le programme reste prudent : pas de progression automatique de charge, pas d'entraînement à l'échec.
-- Les données restent locales sur l'appareil.
+## Déploiement web
+Le site est publié avec GitHub Pages depuis la branche `main` via GitHub Actions.
 
-Le coach est un système de règles local, pas une IA connectée. En cas de douleur, évite le mouvement concerné et demande conseil à un adulte, à ton entraîneur ou à un professionnel.
+## Identité indépendante
+- Application : ATHLETIX PRO
+- Version de départ : 7.20.1
+- Identifiant Android : `com.sacha310811.athletixpro`
+- Données locales et cache hors ligne séparés de l'application ATHLETIX d'origine.
+
+## Projet
+Ce dépôt est indépendant de `sacha310811/Athletix`. Les développements ATHLETIX PRO doivent être réalisés ici, sans modifier le dépôt ATHLETIX personnel.
