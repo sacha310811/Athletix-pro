@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const required = [
-  'index.html', 'run.js', 'sw.js', 'calendar.js',
+  'index.html', 'run.js', 'sw.js', 'calendar.js', 'auth.html', 'auth.js',
   'manifest.webmanifest', 'exercise-library.json',
   'anatomy-map.js', 'athletix-37.svg', 'athletix-app-38.svg',
   'scripts/prepare-web.mjs', 'capacitor.config.ts', 'src/modules/profile/sport-profile.mjs', 'scripts/validate-profile.mjs', 'src/modules/auth/registration-policy.mjs', 'scripts/validate-registration.mjs'
@@ -66,6 +66,20 @@ for (const file of ['run.js', 'sw.js', 'calendar.js', 'anatomy-map.js', 'scripts
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) throw new Error('Syntaxe invalide dans ' + file + ':\n' + result.stderr);
 }
+
+const authPage = await readFile(join(root, 'auth.html'), 'utf8');
+const authSource = await readFile(join(root, 'auth.js'), 'utf8');
+for (const token of ['id="signupForm"', 'id="loginForm"', 'id="resetRequestForm"', 'id="newPasswordForm"', 'type="module"']) {
+  if (!authPage.includes(token)) throw new Error('Élément de compte manquant : ' + token);
+}
+for (const token of ['supabase.auth.signUp', 'supabase.auth.signInWithPassword', 'supabase.auth.resetPasswordForEmail', 'supabase.auth.updateUser', 'evaluateRegistrationEligibility', '@2.120.1']) {
+  if (!authSource.includes(token)) throw new Error('Fonction d’authentification manquante : ' + token);
+}
+if (authSource.includes('service_role') || authSource.includes('sb_secret_')) throw new Error('Une clé serveur/secrète ne doit jamais apparaître dans le client.');
+const authTemp = join(temp, 'auth-module.mjs');
+await writeFile(authTemp, authSource);
+const authCheck = spawnSync(process.execPath, ['--check', authTemp], { encoding: 'utf8' });
+if (authCheck.status !== 0) throw new Error('Syntaxe invalide dans auth.js :\\n' + authCheck.stderr);
 
 const manifest = JSON.parse(await readFile(join(root, 'manifest.webmanifest'), 'utf8'));
 const exercises = JSON.parse(await readFile(join(root, 'exercise-library.json'), 'utf8'));
