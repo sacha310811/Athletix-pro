@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<title>ATHLETIX PRO — Mon compte</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--line:#263650;--text:#f4f7fb;--muted:#9cabc0;--blue:#4e8cff;--cyan:#49d4d0;--red:#ff777d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1d3154,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;display:grid;place-items:center;padding:20px}.shell{width:min(100%,460px)}.brand{text-align:center;margin-bottom:22px}.mark{width:54px;height:54px;margin:0 auto 12px;border-radius:17px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:grid;place-items:center;color:#07101e;font-size:25px;font-weight:950}.brand h1{font-size:23px;letter-spacing:2px;margin:0}.brand p,.sub{color:var(--muted)}.brand p{margin:5px 0;font-size:13px}.card{background:linear-gradient(160deg,#142139f5,#0e1728f5);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 25px 80px #0007}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}.heading{font-size:25px;margin:5px 0 4px}.sub{margin:0 0 20px;font-size:13px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0a1220;padding:5px;border-radius:13px;margin:0 0 22px}.tab{border:0;background:transparent;color:var(--muted);padding:10px;border-radius:9px;font-weight:700;cursor:pointer}.tab.active{background:#243a5d;color:white}label{display:block;font-size:12px;font-weight:700;color:#d9e3f2;margin:14px 0 6px}input{width:100%;padding:13px 14px;border:1px solid #30415d;border-radius:11px;background:#0a1322;color:white;font:inherit;outline:none}input:focus{border-color:var(--blue)}.primary,.secondary{width:100%;border:0;border-radius:12px;padding:14px;font:700 14px system-ui;cursor:pointer;margin-top:18px}.primary{background:linear-gradient(100deg,var(--blue),var(--cyan));color:#07101e}.secondary{background:#1b2a42;color:#dce8f8;border:1px solid #30415d}.link{display:block;border:0;background:none;color:#9fc3ff;text-decoration:underline;margin:14px auto 0;cursor:pointer}.notice{display:none;border:1px solid #34516e;background:#13243a;color:#dbeaff;padding:12px;border-radius:12px;margin:0 0 16px;font-size:13px}.notice.show{display:block}.notice.error{border-color:#743b47;background:#351b25;color:#ffdce1}.notice.success{border-color:#286b61;background:#12332f;color:#d8fff6}.fine{font-size:11px;color:var(--muted);margin:18px 0 0;line-height:1.5}.checkline{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12px;color:#c5d1e1}.checkline input{width:17px;height:17px;margin:1px 0 0;flex:0 0 17px}.hidden{display:none!important}.footer{text-align:center;color:#7f91aa;font-size:11px;margin:17px 0}.footer a{color:#a9c9ff}.status{text-align:center;padding:12px 0}.status .symbol{font-size:38px}.status h2{margin:8px 0}.status p{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="shell">
+ <div class="brand"><div class="mark">A</div><h1>ATHLETIX PRO</h1><p>TON ESPACE SPORTIF</p></div>
+ <div class="card">
+  <div id="authNotice" class="notice" role="status" aria-live="polite"></div>
+  <div id="authForms">
+   <div class="tabs" role="tablist" aria-label="Compte">
+    <button class="tab active" id="tabSignup" type="button">Créer un compte</button>
+    <button class="tab" id="tabLogin" type="button">Connexion</button>
+   </div>
+   <form id="signupForm">
+    <div class="eyebrow">NOUVEAU COMPTE</div><h2 class="heading">Bienvenue !</h2><p class="sub">Crée ton espace ATHLETIX PRO.</p>
+    <label for="signupName">Prénom ou pseudo</label><input id="signupName" maxlength="60" autocomplete="given-name" required>
+    <label for="signupBirth">Date de naissance</label><input id="signupBirth" type="date" required>
+    <label for="signupEmail">Adresse e-mail</label><input id="signupEmail" type="email" autocomplete="email" required>
+    <label for="signupPassword">Mot de passe</label><input id="signupPassword" type="password" minlength="10" autocomplete="new-password" required>
+    <label class="checkline"><input id="ageConfirm" type="checkbox" required><span>Je confirme que ma date de naissance est exacte et que j'ai au moins 13 ans.</span></label>
+    <button class="primary" type="submit">Créer mon compte</button>
+   </form>
+   <form id="loginForm" class="hidden">
+    <div class="eyebrow">CONTENT DE TE REVOIR</div><h2 class="heading">Connexion</h2><p class="sub">Retrouve ton espace sportif.</p>
+    <label for="loginEmail">Adresse e-mail</label><input id="loginEmail" type="email" autocomplete="email" required>
+    <label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Me connecter</button>
+    <button class="link" id="forgotButton" type="button">Mot de passe oublié ?</button>
+   </form>
+   <form id="resetRequestForm" class="hidden">
+    <div class="eyebrow">RÉCUPÉRATION</div><h2 class="heading">Réinitialiser</h2><p class="sub">Nous t'enverrons un lien à ton adresse e-mail.</p>
+    <label for="resetEmail">Adresse e-mail</label><input id="resetEmail" type="email" autocomplete="email" required>
+    <button class="primary" type="submit">Envoyer le lien</button>
+    <button class="link" id="backLoginButton" type="button">Retour à la connexion</button>
+   </form>
+   <form id="newPasswordForm" class="hidden">
+    <div class="eyebrow">SÉCURITÉ DU COMPTE</div><h2 class="heading">Nouveau mot de passe</h2><p class="sub">Choisis un nouveau mot de passe d'au moins 10 caractères.</p>
+    <label for="newPassword">Nouveau mot de passe</label><input id="newPassword" type="password" minlength="10" autocomplete="new-password" required>
+    <button class="primary" type="submit">Enregistrer le mot de passe</button>
+   </form>
+  </div>
+  <div id="signedIn" class="status hidden"><div class="symbol">✓</div><h2>Compte connecté</h2><p id="signedInEmail"></p><a class="primary" href="./index.html">Ouvrir ATHLETIX PRO</a><button class="link" id="signoutButton" type="button">Se déconnecter</button></div>
+  <div id="confirmation" class="status hidden"><div class="symbol">✉️</div><h2>Vérifie ta boîte mail</h2><p>Un e-mail de confirmation vient d'être demandé. Ouvre-le pour activer ton compte, puis reviens ici.</p><button class="secondary" id="backToLogin" type="button">Retour à la connexion</button></div>
+  <p class="fine">La date de naissance sert ici à appliquer le seuil d'inscription de 13 ans. Une date déclarée ne constitue pas, à elle seule, une vérification d'âge. Avant l'ouverture publique, les règles de protection des mineurs et les obligations légales doivent être validées.</p>
+ </div>
+ <div class="footer">ATHLETIX PRO · <a href="./index.html">Retour à l'application</a></div>
+</div>
+<script type="module" src="./auth.js?v=1.0.0"></script>
+</body></html>
