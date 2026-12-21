@@ -9,7 +9,7 @@ const required = [
   'index.html', 'run.js', 'sw.js', 'calendar.js',
   'manifest.webmanifest', 'exercise-library.json',
   'anatomy-map.js', 'athletix-37.svg', 'athletix-app-38.svg',
-  'scripts/prepare-web.mjs', 'capacitor.config.ts', 'src/modules/profile/sport-profile.mjs', 'scripts/validate-profile.mjs'
+  'scripts/prepare-web.mjs', 'capacitor.config.ts', 'src/modules/profile/sport-profile.mjs', 'scripts/validate-profile.mjs', 'src/modules/auth/registration-policy.mjs', 'scripts/validate-registration.mjs'
 ];
 for (const file of required) {
   try { await access(join(root, file)); }
@@ -79,6 +79,9 @@ if (architectureTest.status !== 0) throw new Error('Validation architecture éch
 
 const profileTest = spawnSync(process.execPath, ['scripts/validate-profile.mjs'], { cwd: root, encoding: 'utf8' });
 if (profileTest.status !== 0) throw new Error('Validation du profil sportif échouée :\\n' + profileTest.stderr + profileTest.stdout);
+
+const registrationTest = spawnSync(process.execPath, ['scripts/validate-registration.mjs'], { cwd: root, encoding: 'utf8' });
+if (registrationTest.status !== 0) throw new Error('Validation de la politique d’inscription échouée :\\n' + registrationTest.stderr + registrationTest.stdout);
 
 console.log('ATHLETIX PRO 7.20.1 : contrôles statiques réussis.');
 console.log('Scripts intégrés : ' + inlineScripts.length + ' | Exercices : ' + (Array.isArray(exercises) ? exercises.length : 'JSON chargé'));
