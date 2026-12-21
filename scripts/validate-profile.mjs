@@ -19,7 +19,7 @@ const profile = store.save({
 });
 assert.equal(profile.primarySportId, 'hockey');
 assert.equal(store.load().sports.length, 2);
-assert.equal([...data.keys()][0], 'athletix-pro:profile:sport-profile-v1');
+assert.equal([...data.keys()][0], 'athletix-pro-profile:sport-profile-v1');
 assert.throws(() => createSportProfile({ sports: [{ sportId: 'hockey' }, { sportId: 'hockey' }] }));
 assert.throws(() => createSportProfile({ sports: [{ sportId: 'hockey' }], primarySportId: 'running' }));
 assert.throws(() => createSportProfile({ sports: [{ sportId: 'hockey' }], weeklyAvailability: ['funday'] }));
