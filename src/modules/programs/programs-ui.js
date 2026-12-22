@@ -123,23 +123,31 @@ function renderProgramDashboard(sports,programs,plannedRows){
  const rows=(plannedRows||[]).filter(row=>row.status!=='cancelled');
  const upcoming=rows.filter(row=>row.status==='planned'&&row.scheduled_for>=today).sort((a,b)=>a.scheduled_for.localeCompare(b.scheduled_for));
  const completed=rows.filter(row=>row.status==='completed').length;
+ const trackable=rows.filter(row=>row.status==='completed'||row.status==='planned');
+ const progressPercent=trackable.length?Math.round(completed/trackable.length*100):0;
+ const weekStart=localDateKey(addLocalDays(new Date(),-((new Date().getDay()+6)%7)));
+ const weekEnd=localDateKey(addLocalDays(new Date(),6-((new Date().getDay()+6)%7)));
+ const weekRows=rows.filter(row=>row.scheduled_for>=weekStart&&row.scheduled_for<=weekEnd);
+ const weekDone=weekRows.filter(row=>row.status==='completed').length;
+ const weekPlanned=weekRows.filter(row=>row.status==='planned').length;
  const activePrograms=(programs instanceof Map?programs.size:0);
  const next=upcoming.slice(0,3);
  const sportCards=(sports||[]).map(row=>{
   const id=row.sport_id,program=programs instanceof Map?programs.get(id):null;
   const name=currentConfig?.sportNames?.[id]||id;
-  const sportRows=rows.filter(item=>item.sport_id===id);
+  const sportRows=rows.filter(item=>item.sport_id===id&&(item.status==='completed'||item.status==='planned'));
   const done=sportRows.filter(item=>item.status==='completed').length;
   const pending=sportRows.filter(item=>item.status==='planned'&&item.scheduled_for>=today).length;
+  const total=done+pending,percent=total?Math.round(done/total*100):0;
   const state=program?'Programme actif':'À créer';
-  return '<button type="button" class="ap-dashboard-sport" data-target-sport="'+escapeHtml(id)+'"><span><b>'+escapeHtml(name)+'</b><small>'+state+'</small></span><span class="ap-dashboard-sport-count">'+pending+' à venir · '+done+' terminée(s)</span><span class="ap-dashboard-arrow">›</span></button>';
+  return '<button type="button" class="ap-dashboard-sport" data-target-sport="'+escapeHtml(id)+'"><span class="ap-dashboard-sport-main"><b>'+escapeHtml(name)+'</b><small>'+state+'</small><i class="ap-dashboard-progress"><i style="width:'+percent+'%"></i></i><small class="ap-dashboard-progress-label">'+done+'/'+total+' séance(s) terminée(s) · '+percent+'%</small></span><span class="ap-dashboard-sport-count">'+pending+' à venir</span><span class="ap-dashboard-arrow">›</span></button>';
  }).join('');
  const nextMarkup=next.length?next.map(row=>{
   const date=new Date(row.scheduled_for+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'});
   const name=currentConfig?.sportNames?.[row.sport_id]||row.sport_id;
   return '<div class="ap-dashboard-next"><span class="ap-dashboard-date">'+escapeHtml(date)+'</span><span><b>'+escapeHtml(name)+' · '+escapeHtml(row.title)+'</b><small>'+Number(row.duration_minutes||0)+' min · '+escapeHtml(row.focus||'')+'</small></span></div>';
  }).join(''):'<p class="ap-muted">Aucune séance à venir. Tu peux planifier les 14 prochains jours depuis un programme.</p>';
- target.innerHTML='<div class="ap-dashboard-top"><div><div class="ap-kicker">VUE D’ENSEMBLE</div><h2>Mon tableau de bord</h2><p class="ap-muted">Tous tes sports, tes programmes et tes prochaines séances au même endroit.</p></div></div><div class="ap-dashboard-stats"><div><b>'+activePrograms+'/'+(sports||[]).length+'</b><small>Programmes actifs</small></div><div><b>'+upcoming.length+'</b><small>Séances à venir</small></div><div><b>'+completed+'</b><small>Séances terminées</small></div></div><div class="ap-dashboard-section"><h3>Par sport</h3><div class="ap-dashboard-sports">'+(sportCards||'<p class="ap-muted">Aucun sport configuré.</p>')+'</div></div><div class="ap-dashboard-section"><h3>Prochaines séances</h3><div class="ap-dashboard-next-list">'+nextMarkup+'</div></div><p class="ap-dashboard-foot">Les compteurs reflètent les séances visibles dans la période chargée. Les sports restent suivis séparément.</p>';
+ target.innerHTML='<div class="ap-dashboard-top"><div><div class="ap-kicker">VUE D’ENSEMBLE</div><h2>Mon tableau de bord</h2><p class="ap-muted">Tous tes sports, tes programmes et tes prochaines séances au même endroit.</p></div></div><div class="ap-dashboard-stats"><div><b>'+activePrograms+'/'+(sports||[]).length+'</b><small>Programmes actifs</small></div><div><b>'+upcoming.length+'</b><small>Séances à venir</small></div><div><b>'+completed+'</b><small>Séances terminées</small></div></div><div class="ap-dashboard-section ap-dashboard-week"><h3>Cette semaine</h3><div class="ap-dashboard-weekline"><span>'+weekDone+' terminée(s)</span><span>'+weekPlanned+' prévue(s)</span></div><div class="ap-dashboard-weekbar"><i style="width:'+(weekRows.length?Math.round(weekDone/weekRows.length*100):0)+'%"></i></div></div><div class="ap-dashboard-section"><h3>Avancement des programmes</h3><p class="ap-muted ap-dashboard-hint">Progression calculée sur les séances planifiées et terminées de la période affichée.</p><div class="ap-dashboard-overall"><b>'+progressPercent+'%</b><span>'+completed+' terminée(s) sur '+trackable.length+' séance(s) suivie(s)</span></div></div><div class="ap-dashboard-section"><h3>Par sport</h3><div class="ap-dashboard-sports">'+(sportCards||'<p class="ap-muted">Aucun sport configuré.</p>')+'</div></div><div class="ap-dashboard-section"><h3>Prochaines séances</h3><div class="ap-dashboard-next-list">'+nextMarkup+'</div></div><p class="ap-dashboard-foot">Les compteurs reflètent les séances visibles dans la période chargée. Les sports restent suivis séparément.</p>';
  target.querySelectorAll('[data-target-sport]').forEach(button=>button.addEventListener('click',()=>{
   const card=document.querySelector('[data-sport-card="'+CSS.escape(button.dataset.targetSport)+'"]');
   card?.scrollIntoView({behavior:'smooth',block:'start'});
@@ -326,6 +334,7 @@ export function programUiStyles() {
     .ap-dashboard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
     .ap-dashboard-stats>div{background:#1b1b1f;border:1px solid #303036;border-radius:12px;padding:11px 8px;min-width:0}
     .ap-dashboard-stats b{display:block;color:#ff666d;font-size:21px}.ap-dashboard-stats small{display:block;color:#aaa;font-size:9px;line-height:1.35;margin-top:3px}
+    .ap-dashboard-weekline{display:flex;justify-content:space-between;color:#aaa;font-size:10px;margin-bottom:6px}.ap-dashboard-weekbar,.ap-dashboard-progress{display:block;height:7px;background:#303036;border-radius:20px;overflow:hidden}.ap-dashboard-weekbar i,.ap-dashboard-progress i{display:block;height:100%;background:linear-gradient(90deg,#ff3038,#ff858a);border-radius:20px}.ap-dashboard-overall{display:flex;align-items:center;gap:10px;background:#1a1a1e;border:1px solid #303036;border-radius:11px;padding:10px}.ap-dashboard-overall b{font-size:22px;color:#ff7379}.ap-dashboard-overall span{font-size:10px;color:#aaa}.ap-dashboard-hint{font-size:9px;margin:-3px 0 8px}.ap-dashboard-sport-main{display:grid;gap:5px;flex:1;min-width:0}.ap-dashboard-progress{height:5px;width:100%}.ap-dashboard-progress-label{font-size:8px!important;color:#aaa!important}
     .ap-dashboard-section{margin-top:15px}.ap-dashboard-section h3{font-size:13px;margin:0 0 8px}
     .ap-dashboard-sports{display:grid;gap:6px}.ap-dashboard-sport{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#1a1a1e;border:1px solid #303036;border-radius:11px;padding:10px;color:#f3f3f4}
     .ap-dashboard-sport>span:first-child{display:grid;gap:3px;flex:1;min-width:0}.ap-dashboard-sport b{font-size:11px}.ap-dashboard-sport small{font-size:9px;color:#999}.ap-dashboard-sport-count{font-size:9px;color:#b8b8c0;text-align:right}.ap-dashboard-arrow{font-size:20px;color:#ff555c}
