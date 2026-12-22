@@ -119,8 +119,8 @@ if (profileTest.status !== 0) throw new Error('Validation du profil sportif éch
 const programTest = spawnSync(process.execPath, ['scripts/validate-programs.mjs'], { cwd: root, encoding: 'utf8' });
 if (programTest.status !== 0) throw new Error('Validation des programmes sportifs échouée :\\n' + programTest.stderr + programTest.stdout);
 
-const plannedSessionsTest = spawnSync(process.execPath, ['scripts/validate-programs.mjs'], { cwd: root, encoding: 'utf8' });
-if (plannedSessionsTest.status !== 0) throw new Error('Validation des séances planifiées échouée :\\n' + plannedSessionsTest.stderr + plannedSessionsTest.stdout);
+const sportsTest = spawnSync(process.execPath, ['scripts/validate-sports.mjs'], { cwd: root, encoding: 'utf8' });
+if (sportsTest.status !== 0) throw new Error('Validation du catalogue multisport échouée :\\n' + sportsTest.stderr + sportsTest.stdout);
 
 const registrationTest = spawnSync(process.execPath, ['scripts/validate-registration.mjs'], { cwd: root, encoding: 'utf8' });
 if (registrationTest.status !== 0) throw new Error('Validation de la politique d’inscription échouée :\\n' + registrationTest.stderr + registrationTest.stdout);
