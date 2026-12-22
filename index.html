@@ -1184,51 +1184,49 @@ function renderPlan(){
  });
 }
 function coachDecisionSummary(){
- const r=readiness(),w=latestWell(),entries=recentEntries(7),sessions=recentSessions(7),hockey=recentHockeyDays(7),hard=entries.filter(e=>e.effort==='hard').length;
+ const r=readiness(),w=latestWell(),entries=recentEntries(7),hockey=recentHockeyDays(7),hard=entries.filter(e=>e.effort==='hard').length;
+ const activity=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);
  const matchDays=calendarMatchDays();
  let title='On conserve le programme prévu.',detail='Tes données récentes ne signalent pas de raison de modifier fortement les séances. Le coach privilégie des mouvements maîtrisés et une marge confortable.';
  if(r.level==='pain'){title='Priorité à la prudence.';detail='Tu as signalé une douleur. Le renforcement est mis de côté : évite les mouvements douloureux et parles-en à un parent et à ton entraîneur.';}
  else if(r.level==='easy'){title='La séance est allégée.';detail=r.reason+' Le programme réduit le travail pour préserver ta récupération.';}
  else if(matchDays===2||(w&&w.nextMatch==='2days')){title='On garde de la fraîcheur.';detail='Un match approche dans deux jours. Le coach privilégie une séance courte et maîtrisée plutôt qu’un effort fatigant.';}
- else if(hard>=3){title='On consolide avant d’en faire plus.';detail='Plusieurs séries récentes ont été notées difficiles. Le coach évite d’augmenter le volume et garde une marge confortable.';}
- else if(!entries.length&&!sessions.length){title='On construit les premiers repères.';detail='Il manque encore des séances enregistrées pour comparer ta progression. Le programme reste simple et tu peux noter tes sensations après chaque séance.';}
- else if(hockey>=3){title='Le hockey compte dans ta charge.';detail='Plusieurs jours de hockey sont déjà notés cette semaine. Le coach tient compte de cette activité et évite d’ajouter du travail inutile.';}
- const facts='Analyse sur 7 jours : '+sessions.length+' séance(s) terminée(s), '+entries.reduce((n,e)=>n+(Number(e.sets)||0),0)+' série(s) enregistrée(s), '+hockey+' jour(s) de hockey et '+hard+' effort(s) difficile(s).';
- const sessionName=document.getElementById('sessionType')?.value||'';const which=/mercredi/i.test(sessionName)?'C':/jeudi/i.test(sessionName)?'B':'A';
- const plan=r.level==='pain'?[]:adaptedPlan(which);
- const plannedSets=plan.reduce((n,x)=>n+(Number(String(x[1]).match(/\d+/)?.[0])||0),0);
- const reduced=plan.some(x=>/1 série/.test(x[1]));
- const planText=plan.length?'Pour la prochaine séance : '+plannedSets+' séries prévues au total. '+(reduced?'Le volume est réduit pour préserver ta récupération. ':'Chaque exercice reste limité à 1 ou 2 séries. ')+'Le repos guidé varie d’environ 60 à 90 secondes selon le mouvement. Les estimations restent indicatives : la technique et tes sensations passent avant le chronomètre.':'Aucune séance de renforcement proposée aujourd’hui. En cas de douleur, préviens un parent et ton entraîneur.';
+ else if(hard>=3){title='On consolide avant d’en faire plus.';detail='Plusieurs séries de renforcement récentes ont été notées difficiles. Le coach évite d’augmenter le volume et garde une marge confortable.';}
+ else if(!activity.sessions&&!entries.length){title='On construit les premiers repères.';detail='Il manque encore des activités enregistrées pour comparer les semaines. Note tes séances dans chaque sport et tes sensations après l’entraînement.';}
+ else if(hockey>=3){title='Le hockey compte dans ta semaine.';detail='Plusieurs jours de hockey sont déjà notés. Le coach tient compte de cette activité et évite d’ajouter du travail inutile.';}
+ else if(activity.days>=5){title='Plusieurs jours actifs cette semaine.';detail='Tes activités couvrent déjà plusieurs jours. Garde des temps de repos et ne cherche pas à ajouter une séance pour augmenter le total.';}
+ const sportFacts=activity.sports.map(s=>namesForSport(s.sportId)+': '+s.sessions).join(' · ');
+ const facts='Analyse sur 7 jours : '+activity.sessions+' activité(s) tous sports confondus sur '+activity.days+' jour(s) actif(s)'+(sportFacts?' ('+sportFacts+')':'')+', '+entries.reduce((n,e)=>n+(Number(e.sets)||0),0)+' série(s) de renforcement et '+hard+' effort(s) difficile(s).';
+ const sessionName=document.getElementById('sessionType')?.value||'',which=/mercredi/i.test(sessionName)?'C':/jeudi/i.test(sessionName)?'B':'A';
+ const plan=r.level==='pain'?[]:adaptedPlan(which),plannedSets=plan.reduce((n,x)=>n+(Number(String(x[1]).match(/\d+/)?.[0])||0),0),reduced=plan.some(x=>/1 série/.test(x[1]));
+ const planText=plan.length?'Pour la prochaine séance de renforcement : '+plannedSets+' séries prévues. '+(reduced?'Le volume est réduit pour préserver ta récupération. ':'Chaque exercice reste limité à 1 ou 2 séries. ')+'Le repos guidé varie d’environ 60 à 90 secondes. Les autres sports sont aussi pris en compte dans le bilan, sans convertir leurs efforts en séries.':'Aucune séance de renforcement proposée aujourd’hui. En cas de douleur, préviens un parent et ton entraîneur.';
  const planEl=document.getElementById('coachPlanSummary');if(planEl)planEl.textContent=planText;
  return {title,detail,facts};
 }
+
 function renderWeeklyCoachFocus(){
- const currentSessions=recentSessions(7),currentEntries=recentEntries(7),currentHockey=recentHockeyDays(7);
+ const currentEntries=recentEntries(7),currentHockey=recentHockeyDays(7),sets=currentEntries.reduce((n,e)=>n+(Number(e.sets)||0),0),hard=currentEntries.filter(e=>e.effort==='hard').length;
  const unifiedWeek=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);
  const previousUnifiedWeek=window.AthletixUnifiedActivity.summarizeRange(getUnifiedAthletixActivities(),7,14);
- const previousSessions=data.sessions.filter(s=>s.date&&daysAgo(s.date)>=7&&daysAgo(s.date)<14);
- const previousHockey=recentHockeyDays(14)-currentHockey;
- const sets=currentEntries.reduce((n,e)=>n+(Number(e.sets)||0),0);
- const hard=currentEntries.filter(e=>e.effort==='hard').length;
  const w=latestWell(),r=readiness();
  let summary='',next='';
  if(r.level==='pain'){
   summary='Tu as signalé une douleur ou une gêne. La priorité cette semaine est de ne pas forcer et d’en parler à un parent et à ton entraîneur.';
   next='Évite les mouvements douloureux. La reprise se fait avec l’avis d’un adulte qui t’accompagne.';
- }else if(!currentSessions.length&&!currentEntries.length&&!currentHockey){
+ }else if(!unifiedWeek.sessions&&!currentEntries.length){
   summary='Il n’y a pas encore assez d’activités récentes enregistrées pour dresser un bilan fiable.';
-  next='Commence simplement par noter tes séances de hockey et tes séances de renforcement quand elles ont lieu.';
+  next='Note tes entraînements dans les sports que tu pratiques. Le coach pourra alors observer ta régularité sans comparer des efforts différents.';
  }else if(r.level==='easy'||hard>=3||currentHockey>=4){
-  summary='Ta semaine comporte déjà plusieurs signes de charge ou de fatigue. Le hockey compte autant que le renforcement dans ce bilan.';
+  summary='Ta semaine comporte déjà des signes de fatigue ou plusieurs activités. Le hockey et les autres sports comptent dans ce bilan, même si leurs intensités ne sont pas directement comparables.';
   next='Garde de la marge et privilégie la récupération. N’ajoute pas de séance pour atteindre un chiffre.';
  }else if(unifiedWeek.sessions>previousUnifiedWeek.sessions){
-  summary='Tu as enregistré plus de séances que sur les 7 jours précédents. C’est un repère de régularité, pas une raison d’augmenter automatiquement le travail.';
+  summary='Tu as enregistré plus d’activités que sur les 7 jours précédents. C’est un repère de régularité, pas une raison d’augmenter automatiquement le travail.';
   next='Conserve des séances bien maîtrisées et observe comment tu récupères avant toute évolution.';
  }else if(unifiedWeek.sessions===previousUnifiedWeek.sessions&&unifiedWeek.sessions>0){
-  summary='Ton nombre de séances enregistrées est stable par rapport à la semaine précédente. La régularité est le repère principal.';
-  next='Continue à privilégier la qualité des mouvements et des répétitions propres, sans chercher à battre tes chiffres.';
+  summary='Ton nombre d’activités enregistrées est stable par rapport à la semaine précédente. La régularité est le repère principal.';
+  next='Continue à privilégier la qualité et les temps de repos, sans chercher à battre tes chiffres.';
  }else{
-  summary='Cette semaine est différente de la précédente. Le calendrier de hockey et tes sensations aident à comprendre cette variation.';
+  summary='Ton rythme d’activités diffère de la semaine précédente. Les sports pratiqués et tes sensations aident à comprendre cette variation.';
   next='Reprends ton rythme habituel si tu te sens bien. Inutile de rattraper une séance manquée.';
  }
  if(w&&w.sleep>0&&w.sleep<7&&r.level!=='pain')next+=' Pense aussi à protéger ton sommeil et tes temps de repos.';
@@ -1238,27 +1236,54 @@ function renderWeeklyCoachFocus(){
 }
 
 function recoveryAssessment(){
- const w=latestWell(),r=readiness(),entries=recentEntries(7),sessions=recentSessions(7),hockey=recentHockeyDays(7),scheduled=calendarHockeyCount(7);
- const hard=entries.filter(e=>e.effort==='hard').length;
- const sleep=w&&Number(w.sleep)>0?Number(w.sleep):0;
+ const w=latestWell(),r=readiness(),entries=recentEntries(7),hockey=recentHockeyDays(7),scheduled=calendarHockeyCount(7);
+ const activity=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);
+ const previous=window.AthletixUnifiedActivity.summarizeRange(getUnifiedAthletixActivities(),7,14);
+ const hard=entries.filter(e=>e.effort==='hard').length,sleep=w&&Number(w.sleep)>0?Number(w.sleep):0;
  let title='Rythme équilibré',subtitle='Garde une séance maîtrisée et une bonne marge.',advice='Continue à noter tes sensations. La récupération fait partie de la progression.';
- if(!w&&!entries.length&&!sessions.length){title='Premiers repères à construire';subtitle='Le coach a besoin de quelques données enregistrées.';advice='Renseigne ton sommeil, ta fatigue et tes activités. En attendant, reste sur une activité confortable et évite de forcer.'}
+ if(!w&&!activity.sessions&&!entries.length){title='Premiers repères à construire';subtitle='Le coach a besoin de quelques données enregistrées.';advice='Renseigne ton sommeil, ta fatigue et tes activités. En attendant, reste sur une activité confortable et évite de forcer.'}
  else if(r.level==='pain'){title='Priorité à la prudence';subtitle='Pas de renforcement si un mouvement est douloureux.';advice='Évite les mouvements douloureux et parle de cette gêne à un parent et à ton entraîneur.'}
  else if(r.level==='easy'){title='Récupération prioritaire';subtitle=r.label+' · on préserve ta fraîcheur.';advice=r.reason+' Choisis le repos ou une activité douce si tu en as envie.'}
- else if(w&&w.hockey==='practice'||calendarHockeyToday()){title='Hockey prévu aujourd’hui';subtitle='Le hockey compte déjà dans ta charge.';advice='Évite d’ajouter une séance de renforcement exigeante le même jour. Laisse la séance encadrée guider ton effort.'}
- else if(hard>=3||(sessions.length>=3&&hockey>=2)){title='Charge récente à surveiller';subtitle='Plusieurs efforts sont déjà enregistrés.';advice='Garde une séance courte et facile, ou récupère si tu ressens de la fatigue. Pas besoin de compenser les séances manquées.'}
+ else if(w&&w.hockey==='practice'||calendarHockeyToday()){title='Hockey prévu aujourd’hui';subtitle='Le hockey compte déjà dans ta journée.';advice='Évite d’ajouter une séance de renforcement exigeante le même jour. Laisse la séance encadrée guider ton effort.'}
+ else if(hard>=3||activity.days>=5){title='Activité récente à surveiller';subtitle=activity.sessions+' activité(s) sur '+activity.days+' jour(s) actif(s) cette semaine.';advice='Plusieurs jours ont déjà été actifs. Garde des temps de repos et adapte-toi à tes sensations; les sports ne sont pas convertis en une charge unique.'}
+ else if(activity.sessions>previous.sessions&&previous.sessions>0){title='Rythme en hausse';subtitle='Davantage d’activités enregistrées que la semaine précédente.';advice='Observe surtout comment tu récupères. N’augmente pas automatiquement la durée ou l’intensité.'}
  else if(r.level==='ready'){title='Bonne disponibilité';subtitle='Tes données du jour sont plutôt favorables.';advice='Tu peux suivre le programme prévu sans chercher l’échec. Arrête ou adapte si les sensations deviennent mauvaises.'}
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
  put('recoveryTitle',title);put('recoverySubtitle',subtitle);
  put('recoveryFatigue',w?(w.fatigue==='high'?'Élevée':w.fatigue==='low'?'Faible':'Normale'):'Non renseignée');
  put('recoverySleep',sleep?sleep+' h':'Non renseigné');
  put('recoveryHockey',w?(w.hockey==='match'?'Match':w.hockey==='practice'?'Entraînement':'Repos / aucun'):(scheduled?scheduled+' activité(s) prévue(s)':'Non renseigné'));
- put('recoveryLoad',sessions.length+' séance(s) · '+hockey+' jour(s) hockey · '+hard+' effort(s) difficile(s)');
+ const sports=activity.sports.map(s=>namesForSport(s.sportId)+': '+s.sessions).join(' · ');
+ put('recoveryLoad',activity.sessions+' activité(s) · '+activity.days+' jour(s) actif(s)'+(sports?' · '+sports:''));
  put('recoveryAdvice',advice);
  return {title,advice};
 }
 
-function coachAdvice(){renderWeeklyCoachFocus();recoveryAssessment();let r=readiness(),title='On garde le cap.',txt=r.reason,step='Sur le terrain, cherche des appuis stables, une posture basse confortable et des déplacements contrôlés. La qualité passe avant la vitesse.';let weekEntries=recentEntries(7),weekSessions=recentSessions(7),hockeyDays=recentHockeyDays(7),scheduledHockey=calendarHockeyCount(7),hardCount=weekEntries.filter(e=>e.effort==='hard').length;let factors=document.getElementById('coachFactors');if(factors)factors.textContent='Sur 7 jours : '+weekSessions.length+' séance(s) terminée(s), '+weekEntries.reduce((n,e)=>n+e.sets,0)+' séries notées, '+hockeyDays+' jour(s) de hockey noté(s), '+scheduledHockey+' entraînement(s)/match(s) prévu(s) au calendrier et '+hardCount+' entrée(s) jugée(s) difficile(s).';coachProgressSummary();let decision=coachDecisionSummary(),decisionTitle=document.getElementById('coachDecisionTitle'),decisionText=document.getElementById('coachDecision');if(decisionTitle)decisionTitle.textContent=decision.title;if(decisionText)decisionText.textContent=decision.detail+' '+decision.facts;let latest=data.entries[0];if(latest&&r.level==='normal'){let f=exerciseFeedback(latest.exercise);txt+=' Dernier repère pour '+latest.exercise+' : '+f.note;}if(r.level==='pain'){title='On ne force pas avec une douleur.';txt='Évite les mouvements douloureux et parle-en à un parent, ton entraîneur ou un professionnel de santé. Le programme ne passe pas avant ta santé.';step='Pas de séance de renforcement sur la zone douloureuse. Préviens ton entraîneur.'}else if(r.level==='easy'){title='On garde les jambes fraîches.';step='Pas de séance intense aujourd’hui. Si tu as un match demain, laisse les efforts rapides et les consignes tactiques à ton entraînement encadré.'}else if(r.level==='ready'){title='Tu sembles disponible pour travailler.';step='Mouvements propres, appuis contrôlés et gainage stable. Termine chaque série en gardant plusieurs répétitions en réserve.'}let focus='Pour tes deux postes : en défense, priorité aux appuis stables, au freinage contrôlé, au placement et aux relances. Au milieu, priorité à l’endurance de match, aux déplacements répétés, aux changements de direction et à la récupération entre les efforts. Le travail physique doit soutenir les deux rôles sans accumuler de fatigue inutile.';if(latestWell()?.nextMatch==='tomorrow')focus='Match demain : priorité à la fraîcheur, au sommeil et à la préparation habituelle avec ton équipe. Pas besoin d’ajouter une séance physique.';else if(latestWell()?.nextMatch==='2days')focus='Match dans 2 jours : garde une charge légère. Travaille la qualité des appuis et la mobilité sans chercher à fatiguer les jambes.';else if(calendarHockeyToday())focus='Un entraînement de hockey ou un match est prévu aujourd’hui au calendrier : laisse cette activité guider ta journée et évite de rajouter une charge physique inutile.';else if(hockeyDays>=3)focus='Semaine déjà chargée en hockey : le meilleur progrès aujourd’hui peut être la récupération. Garde tes jambes disponibles.';else if(r.level==='pain')focus='La santé passe avant le hockey. Ne cherche pas à compenser une gêne : parle-en à ton parent et à ton entraîneur.';document.getElementById('adviceTitle').textContent=title;document.getElementById('adviceText').textContent=txt;document.getElementById('nextStep').textContent=step;document.getElementById('hockeyFocus').textContent=focus;document.getElementById('coachHeadline').textContent=title;document.getElementById('coachSummary').textContent=txt}
+function coachAdvice(){
+ renderWeeklyCoachFocus();recoveryAssessment();
+ const r=readiness(),titleBase='On garde le cap.';
+ let title=titleBase,txt=r.reason,step='La qualité des mouvements et la récupération passent avant la quantité.';
+ const weekEntries=recentEntries(7),hockeyDays=recentHockeyDays(7),scheduledHockey=calendarHockeyCount(7),hardCount=weekEntries.filter(e=>e.effort==='hard').length;
+ const activity=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);
+ const factors=document.getElementById('coachFactors');
+ if(factors){const sportFacts=activity.sports.map(s=>namesForSport(s.sportId)+': '+s.sessions).join(' · ');factors.textContent='Sur 7 jours : '+activity.sessions+' activité(s) tous sports confondus sur '+activity.days+' jour(s) actif(s)'+(sportFacts?' ('+sportFacts+')':'')+', '+weekEntries.reduce((n,e)=>n+(Number(e.sets)||0),0)+' série(s) de renforcement, '+hockeyDays+' jour(s) de hockey noté(s), '+scheduledHockey+' entraînement(s)/match(s) prévu(s) et '+hardCount+' effort(s) de renforcement difficile(s).';}
+ coachProgressSummary();
+ const decision=coachDecisionSummary(),decisionTitle=document.getElementById('coachDecisionTitle'),decisionText=document.getElementById('coachDecision');
+ if(decisionTitle)decisionTitle.textContent=decision.title;if(decisionText)decisionText.textContent=decision.detail+' '+decision.facts;
+ const latest=data.entries[0];if(latest&&r.level==='normal'){const f=exerciseFeedback(latest.exercise);txt+=' Dernier repère pour '+latest.exercise+' : '+f.note;}
+ if(r.level==='pain'){title='On ne force pas avec une douleur.';txt='Évite les mouvements douloureux et parle-en à un parent, ton entraîneur ou un professionnel de santé. Le programme ne passe pas avant ta santé.';step='Pas de séance de renforcement sur la zone douloureuse. Préviens ton entraîneur.'}
+ else if(r.level==='easy'){title='On garde de la fraîcheur.';step='Pas de séance intense aujourd’hui. Privilégie la récupération et les consignes de ton entraîneur.'}
+ else if(r.level==='ready'){title='Tu sembles disponible pour travailler.';step='Suis le programme prévu avec des mouvements propres et une marge confortable. Les autres sports et les temps de repos restent importants.'}
+ let focus='Le coach tient compte de toutes tes disciplines : le renforcement reste suivi en séries, la course en distance si elle est renseignée, et les autres sports en séances et jours actifs. Ces repères restent séparés, car les efforts ne sont pas directement équivalents.';
+ if(latestWell()?.nextMatch==='tomorrow')focus='Match demain : priorité à la fraîcheur, au sommeil et à la préparation habituelle avec ton équipe. Pas besoin d’ajouter une séance physique.';
+ else if(latestWell()?.nextMatch==='2days')focus='Match dans 2 jours : garde une charge légère. Travaille la qualité et la mobilité sans chercher à fatiguer les jambes.';
+ else if(calendarHockeyToday())focus='Un entraînement de hockey ou un match est prévu aujourd’hui au calendrier : laisse cette activité guider ta journée et évite de rajouter une charge physique inutile.';
+ else if(hockeyDays>=3)focus='Semaine déjà chargée en hockey : le meilleur progrès aujourd’hui peut être la récupération. Garde de la fraîcheur pour le terrain.';
+ else if(r.level==='pain')focus='La santé passe avant le sport. Ne cherche pas à compenser une gêne : parle-en à ton parent et à ton entraîneur.';
+ const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
+ put('adviceTitle',title);put('adviceText',txt);put('nextStep',step);put('hockeyFocus',focus);put('coachHeadline',title);put('coachSummary',txt);
+}
+
 function homeEventTarget(type){return type==='run'?'running':type==='strength'?'program':type==='recovery'?'coach':'hockey'}
 function homeEventLabel(type){return ({hockey:'Hockey',match:'Match',strength:'Musculation',run:'Course',recovery:'Récupération',other:'Autre activité'})[type]||'Activité'}
 function renderHomeNextSession(){
