@@ -5,7 +5,9 @@
  function ageOf(value,now){const key=dateKey(value);if(!key)return Infinity;return Math.floor((new Date(now+'T12:00:00')-new Date(key+'T12:00:00'))/DAY)}
  function build(input={}){
   const rows=[];
-  (input.strengthSessions||[]).forEach(s=>rows.push({id:'strength:'+s.id,sportId:'strength',sportName:'Musculation',date:dateKey(s.date),title:s.type||'Séance de renforcement',durationSeconds:Math.max(0,Number(s.durationSeconds)||0),sets:(input.strengthEntries||[]).filter(e=>e.sessionId===s.id).reduce((n,e)=>n+(Number(e.sets)||0),0),source:'local'}));
+  const setsBySession=new Map();
+  (input.strengthEntries||[]).forEach(entry=>{const key=String(entry.sessionId);setsBySession.set(key,(setsBySession.get(key)||0)+(Number(entry.sets)||0))});
+  (input.strengthSessions||[]).forEach(s=>rows.push({id:'strength:'+s.id,sportId:'strength',sportName:'Musculation',date:dateKey(s.date),title:s.type||'Séance de renforcement',durationSeconds:Math.max(0,Number(s.durationSeconds)||0),sets:setsBySession.get(String(s.id))||0,source:'local'}));
   (input.runningSessions||[]).forEach(s=>rows.push({id:'running:'+s.id,sportId:'running',sportName:'Course',date:dateKey(s.date),title:'Sortie course',durationSeconds:Math.max(0,Number(s.minutes)||0)*60,distanceKm:Math.max(0,Number(s.distance)||0),source:'local'}));
   (input.hockeySessions||[]).forEach(s=>rows.push({id:'hockey:'+s.id,sportId:'hockey',sportName:'Hockey',date:dateKey(s.date),title:s.category||'Activité hockey',durationSeconds:Math.max(0,Number(s.duration)||0)*60,feeling:Number(s.feeling)||null,source:'local'}));
   (input.cloudSessions||[]).forEach(s=>{

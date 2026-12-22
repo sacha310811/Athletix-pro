@@ -1014,6 +1014,7 @@ function go(id){
  if(['home','strength','workout'].includes(id))window.athletixCurrentSportId='strength';
  else if(id==='running'||id==='hockey')window.athletixCurrentSportId=id;
  else if(id==='apGenericSport'&&window.athletixActiveGenericSportId)window.athletixCurrentSportId=window.athletixActiveGenericSportId;
+ window.athletixCurrentPageId=id;
  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hide',s.id!==id));
  const tabPage=id==='strength'?'home':id==='apPrograms'?'program':id==='apGenericSport'?'workout':id;
  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===tabPage));
@@ -1024,7 +1025,11 @@ function go(id){
  document.getElementById('menuRunning')?.classList.toggle('active',activeSport==='running');
  document.getElementById('menuHockey')?.classList.toggle('active',activeSport==='hockey');
  document.querySelectorAll('#apOtherSportsMenu [data-sport-id]').forEach(button=>button.classList.toggle('active',button.dataset.sportId===activeSport));
- render();if(id==='library')renderLibrary();if(runningMode)renderRun?.();if(hockeyMode)renderHockey();if(id==='bodymetrics')renderBodyMeasurements();
+ render({page:id});
+ if(id==='library')renderLibrary();
+ if(runningMode)renderRun?.();
+ if(hockeyMode)renderHockey();
+ if(id==='progress')refreshAthletixCloudActivities();
  scrollAthletixPageTop();
 }
 let guided=null,guidedTimerHandle=null,guidedSeconds=60,sessionClockHandle=null;
@@ -1713,17 +1718,42 @@ function saveHockeyLog(event){
  renderHockey();alert('Activité hockey enregistrée. Tes statistiques ont été mises à jour.');return false;
 }
 
-function render(){
- let w=latestWell();renderAthletixOverview();
- const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
- put('sessionsCount',data.sessions.length);put('setsCount',data.entries.reduce((n,e)=>n+(Number(e.sets)||0),0));put('sleepStat',w&&w.sleep?w.sleep+' h':'—');
- let weekStart=new Date();weekStart.setDate(weekStart.getDate()-6);let activeDays=new Set(data.entries.filter(e=>new Date(e.iso)>=weekStart).map(e=>e.date));data.sessions.filter(s=>new Date(s.date)>=weekStart).forEach(s=>activeDays.add(s.date));put('streakStat',activeDays.size);
- const entriesList=document.getElementById('entriesList');if(entriesList)entriesList.innerHTML=data.entries.slice(0,12).map((e,i)=>'<div class="item workout-log-card"><div class="workout-log-top"><b>'+esc(e.exercise)+'</b><strong>'+(Number(e.sets)||0)+' × '+(Number(e.reps)||0)+'</strong></div><div class="muted">'+(Number(e.load)||0)+' kg · '+(e.effort==='easy'?'facile':e.effort==='hard'?'difficile':'maîtrisé')+' · '+esc(e.date)+'</div><div class="entry-actions"><button class="secondary" onclick="editEntry('+i+')">Modifier</button><button class="ghost" onclick="deleteEntry('+i+')">Supprimer</button></div></div>').join('')||'Rien d’enregistré pour le moment.';
- const history=document.getElementById('sessionHistory');if(history)history.innerHTML=data.sessions.slice(0,10).map(s=>{const linked=data.entries.filter(e=>e.sessionId===s.id),names=[...new Set(linked.map(e=>e.exercise).filter(Boolean))],sets=linked.reduce((n,e)=>n+(Number(e.sets)||0),0);const detail=linked.length?names.slice(0,4).map(esc).join(' · ')+(names.length>4?' · +'+(names.length-4):''):'Détail des exercices non disponible pour cette ancienne séance';return '<div class="item session-history-card"><div class="workout-log-top"><b>'+esc(s.type)+'</b><strong>'+formatDuration(s.durationSeconds||0)+'</strong></div><div class="muted">'+esc(s.date)+' · '+(sets||Number(s.entries)||0)+' série(s) · '+(names.length||Number(s.entries)||0)+' exercice(s)</div><p class="small session-history-detail">'+detail+'</p></div>'}).join('')||'Aucune séance terminée.';
- let vol=data.entries.reduce((n,e)=>n+(Number(e.sets)||0)*(Number(e.reps)||0)*(Number(e.load)||0),0);put('totalVolume',Math.round(vol).toLocaleString('fr-BE'));put('exerciseCount',new Set(data.entries.map(e=>e.exercise).filter(Boolean)).size);
- let loadEl=document.getElementById('loadSummary');if(loadEl){let re=recentEntries(7),rs=recentSessions(7),hd=recentHockeyDays(7),sets=re.reduce((n,e)=>n+(Number(e.sets)||0),0);loadEl.textContent=rs.length+' séance(s) terminée(s), '+hd+' jour(s) de hockey renseigné(s) et '+sets+' séries notées sur les 7 derniers jours. '+(readiness().level==='easy'?'Le coach recommande de garder une semaine légère.':'Le coach surveille cette charge avec tes sensations.')}
- if(w){const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value};set('fatigue',w.fatigue);set('sleep',w.sleep||'');set('pain',w.pain);set('hockey',w.hockey);set('nextMatch',w.nextMatch||'none')}
- renderPlan();coachAdvice();renderWeek();renderCalendar();renderProgressDashboard();renderMuscles();renderManualRecords();renderBodyMeasurements();
+function render(options={}){
+ const page=options.page||'all',all=page==='all';
+ const onHome=all||page==='home',onStrength=all||page==='strength'||page==='workout';
+ const onCoach=all||page==='coach',onCalendar=all||page==='calendar';
+ const onProgress=all||page==='progress',onBodyMetrics=all||page==='bodymetrics';
+ if(onHome)renderAthletixOverview();
+ if(onHome||onStrength){
+  const w=latestWell(),put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
+  put('sessionsCount',data.sessions.length);put('setsCount',data.entries.reduce((n,e)=>n+(Number(e.sets)||0),0));put('sleepStat',w&&w.sleep?w.sleep+' h':'—');
+  const weekStart=new Date();weekStart.setDate(weekStart.getDate()-6);
+  const activeDays=new Set(data.entries.filter(e=>new Date(e.iso)>=weekStart).map(e=>e.date));
+  data.sessions.filter(s=>new Date(s.date)>=weekStart).forEach(s=>activeDays.add(s.date));put('streakStat',activeDays.size);
+  const vol=data.entries.reduce((n,e)=>n+(Number(e.sets)||0)*(Number(e.reps)||0)*(Number(e.load)||0),0);
+  put('totalVolume',Math.round(vol).toLocaleString('fr-BE'));put('exerciseCount',new Set(data.entries.map(e=>e.exercise).filter(Boolean)).size);
+  if(onStrength){
+   const entriesList=document.getElementById('entriesList');
+   if(entriesList)entriesList.innerHTML=data.entries.slice(0,12).map((e,i)=>'<div class="item workout-log-card"><div class="workout-log-top"><b>'+esc(e.exercise)+'</b><strong>'+(Number(e.sets)||0)+' × '+(Number(e.reps)||0)+'</strong></div><div class="muted">'+(Number(e.load)||0)+' kg · '+(e.effort==='easy'?'facile':e.effort==='hard'?'difficile':'maîtrisé')+' · '+esc(e.date)+'</div><div class="entry-actions"><button class="secondary" onclick="editEntry('+i+')">Modifier</button><button class="ghost" onclick="deleteEntry('+i+')">Supprimer</button></div></div>').join('')||'Rien d’enregistré pour le moment.';
+   const entriesBySession=new Map();
+   data.entries.forEach(entry=>{const key=String(entry.sessionId);if(!entriesBySession.has(key))entriesBySession.set(key,[]);entriesBySession.get(key).push(entry)});
+   const history=document.getElementById('sessionHistory');
+   if(history)history.innerHTML=data.sessions.slice(0,10).map(session=>{
+    const linked=entriesBySession.get(String(session.id))||[],names=[...new Set(linked.map(entry=>entry.exercise).filter(Boolean))],sets=linked.reduce((n,entry)=>n+(Number(entry.sets)||0),0);
+    const detail=linked.length?names.slice(0,4).map(esc).join(' · ')+(names.length>4?' · +'+(names.length-4):''):'Détail des exercices non disponible pour cette ancienne séance';
+    return '<div class="item session-history-card"><div class="workout-log-top"><b>'+esc(session.type)+'</b><strong>'+formatDuration(session.durationSeconds||0)+'</strong></div><div class="muted">'+esc(session.date)+' · '+(sets||Number(session.entries)||0)+' série(s) · '+(names.length||Number(session.entries)||0)+' exercice(s)</div><p class="small session-history-detail">'+detail+'</p></div>';
+   }).join('')||'Aucune séance terminée.';
+   const loadEl=document.getElementById('loadSummary');
+   if(loadEl){const recent=recentEntries(7),sessions=recentSessions(7),hockeyDays=recentHockeyDays(7),sets=recent.reduce((n,e)=>n+(Number(e.sets)||0),0);loadEl.textContent=sessions.length+' séance(s) terminée(s), '+hockeyDays+' jour(s) de hockey renseigné(s) et '+sets+' séries notées sur les 7 derniers jours. '+(readiness().level==='easy'?'Le coach recommande de garder une semaine légère.':'Le coach surveille cette charge avec tes sensations.')}
+   if(w){const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value};set('fatigue',w.fatigue);set('sleep',w.sleep||'');set('pain',w.pain);set('hockey',w.hockey);set('nextMatch',w.nextMatch||'none')}
+   renderPlan();
+  }
+ }
+ if(onCoach)coachAdvice();
+ if(onHome)renderWeek();
+ if(onCalendar)renderCalendar();
+ if(onProgress){renderProgressDashboard();renderMuscles();renderManualRecords()}
+ if(onBodyMetrics)renderBodyMeasurements();
 }
 let progressDays=28;
 function progressRangeSummary(minAge,maxAge){
@@ -1822,9 +1852,10 @@ async function refreshAthletixCloudActivities(){
  if(athletixCloudActivitiesPromise)return athletixCloudActivitiesPromise;
  athletixCloudActivitiesPromise=window.loadAthletixCloudActivities().then(rows=>{
   athletixCloudActivities=Array.isArray(rows)?rows:[];athletixCloudActivitiesLoadedAt=Date.now();
-  renderProgressDashboard();
-  renderAthletixOverview();
-  coachAdvice();
+  const page=window.athletixCurrentPageId||'home';
+  if(page==='progress')renderProgressDashboard();
+  if(page==='home')renderAthletixOverview();
+  if(page==='coach')coachAdvice();
  }).catch(()=>{}).finally(()=>{athletixCloudActivitiesPromise=null});
  return athletixCloudActivitiesPromise;
 }
@@ -1847,7 +1878,6 @@ function renderProgressDashboard(){
   loadEl.textContent=unified.sessions+' activité(s) tous sports confondus, '+hockey+' jour(s) de hockey renseigné(s) et '+sets+' séries de renforcement sur les '+days+' derniers jours. '+(readiness().level==='easy'?'Le coach recommande de garder une semaine légère.':'Le coach tient compte de cette activité et de tes sensations.');
  }
  renderUnifiedSportBreakdown(unified);renderFourWeekProgress();renderProgressComparison(days);renderPersonalBestReperes(data.entries||[]);renderManualRecords();
- refreshAthletixCloudActivities();
  drawChart(days,entries,sessions);drawChart(days,entries,sessions,'progressOverviewChart');
 }
 function progressSetChartRange(days){

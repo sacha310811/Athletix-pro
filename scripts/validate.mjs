@@ -28,7 +28,7 @@ for (const token of [
   'id="menuRunning"',
   'id="strength"',
   'function scrollAthletixPageTop()',
-  'scrollAthletixPageTop()','ACCUEIL · MUSCULATION'
+  'scrollAthletixPageTop()','ACCUEIL · MUSCULATION','render({page:id})','const entriesBySession=new Map()','window.athletixCurrentPageId=id'
 ]) {
   if (!index.includes(token)) throw new Error('Élément ATHLETIX PRO absent : ' + token);
 }
