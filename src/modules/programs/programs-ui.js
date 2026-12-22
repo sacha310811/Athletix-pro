@@ -207,6 +207,7 @@ async function planNextTwoWeeks(sportId,button) {
   }
   if(message)message.textContent=rows.length+' séances réparties entre tes sports : une seule par jour et au moins un jour de récupération par semaine.';
   await refreshPlannedSessions();
+  button.disabled=false;button.textContent='Planifier tout mon planning multisport';
 }
 async function refreshPlannedSessions() {
   const config=currentConfig;
