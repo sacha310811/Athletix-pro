@@ -85,6 +85,7 @@ function renderSportDashboard(sportRows, primarySportId) {
 }
 function openGenericSport(sportId) {
   window.athletixActiveGenericSportId = sportId;
+  window.athletixCurrentSportId = sportId;
   window.toggleMainMenu?.(false);
   document.querySelectorAll('#mainMenu .menu-choice').forEach(button => button.classList.remove('active'));
   document.querySelectorAll('#apOtherSportsMenu [data-sport-id]').forEach(button => button.classList.toggle('active',button.dataset.sportId===sportId));
@@ -184,6 +185,7 @@ function applySportConfiguration(sportRows, primarySportId) {
   mountSportPrograms({supabase,user,sports:rows,profile,sportNames,dayOptions});
   const primary = primarySportId || rows.find(x => x.is_primary)?.sport_id || rows[0]?.sport_id;
   window.athletixSelectedSportId = primary || 'strength';
+  window.athletixCurrentSportId = window.athletixSelectedSportId;
   document.querySelectorAll('#mainMenu .menu-choice').forEach(button => button.classList.remove('active'));
   if (primary === 'running') $('menuRunning')?.classList.add('active');
   else if (primary === 'hockey') $('menuHockey')?.classList.add('active');
@@ -200,8 +202,17 @@ function applySportConfiguration(sportRows, primarySportId) {
 }
 window.selectAthletixMode = function(mode) {
   window.toggleMainMenu?.(false);
-  if (mode === 'running') window.go?.('running');
-  else if (mode === 'strength') window.go?.('home');
+  if (!['strength','running','hockey'].includes(mode)) return;
+  window.athletixCurrentSportId = mode;
+  if (mode === 'strength') window.go?.('home');
+  else window.go?.(mode);
+};
+window.openAthletixSession = function() {
+  const sportId = window.athletixCurrentSportId || window.athletixSelectedSportId || 'strength';
+  if (sportId === 'strength') { window.go?.('workout'); return; }
+  if (sportId === 'running') { window.go?.('running'); window.runShowTab?.('record'); return; }
+  if (sportId === 'hockey') { window.go?.('hockey'); return; }
+  openGenericSport(sportId);
 };
 function injectStyles() {
   if ($('athProProfileStyles')) return;
