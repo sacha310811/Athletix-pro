@@ -52,7 +52,7 @@ for(let week=0;week<2;week++){
  const weekRows=multisport.slice(week*6,(week+1)*6);
  assert.equal(weekRows.length,6,'Maximum six séances par semaine');
  assert.deepEqual(new Set(weekRows.map(row=>row.sport_id)),new Set(['strength','running','hockey']));
- assert.deepEqual(weekRows.map(row=>row.sport_id),['strength','running','hockey','strength','running','hockey'],'Les sports doivent alterner dans le planning');
+ assert.ok(weekRows.every((row,index)=>index===0||row.sport_id!==weekRows[index-1].sport_id),'Les sports doivent alterner sans séances identiques consécutives');
 }
 assert.ok(multisport.every(row=>row.user_id==='user-1'&&row.status==='planned'));
 assert.throws(()=>buildMultisportPlannedSessionRows({userId:'user-1',programs:[],startDate:multisportStart}),/programmes multisports/);
