@@ -140,7 +140,7 @@ function renderProgramDashboard(sports,programs,plannedRows){
   const pending=sportRows.filter(item=>item.status==='planned').length;
   const total=done+pending,percent=total?Math.round(done/total*100):0;
   const state=program?'Programme actif':'À créer';
-  return '<button type="button" class="ap-dashboard-sport" data-target-sport="'+escapeHtml(id)+'"><span class="ap-dashboard-sport-main"><b>'+escapeHtml(name)+'</b><small>'+state+'</small><i class="ap-dashboard-progress"><i style="width:'+percent+'%"></i></i><small class="ap-dashboard-progress-label">'+done+'/'+total+' séance(s) terminée(s) · '+percent+'%</small></span><span class="ap-dashboard-sport-count"'+pending+' à faire</span><span class="ap-dashboard-arrow">›</span></button>';
+  return '<button type="button" class="ap-dashboard-sport" data-target-sport="'+escapeHtml(id)+'"><span class="ap-dashboard-sport-main"><b>'+escapeHtml(name)+'</b><small>'+state+'</small><i class="ap-dashboard-progress"><i style="width:'+percent+'%"></i></i><small class="ap-dashboard-progress-label">'+done+'/'+total+' séance(s) terminée(s) · '+percent+'%</small></span><span class="ap-dashboard-sport-count">'+pending+' à faire</span><span class="ap-dashboard-arrow">›</span></button>';
  }).join('');
  const nextMarkup=next.length?next.map(row=>{
   const date=new Date(row.scheduled_for+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'});
