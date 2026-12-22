@@ -12,7 +12,7 @@ const freezeSport = sport => Object.freeze({
 export const BUILT_IN_SPORTS = Object.freeze([
   freezeSport({ id:'hockey', name:'Hockey', kind:'team', positionHint:'Poste : défenseur, milieu, attaquant, gardien…', activityTypes:['Technique','Tactique','Match','Condition physique','Récupération'] }),
   freezeSport({ id:'running', name:'Course à pied', kind:'endurance', positionHint:'Distance ou discipline : 5 km, 10 km, trail, sprint…', activityTypes:['Endurance','Fractionné','Sortie longue','Course','Récupération'] }),
-  freezeSport({ id:'strength', name:'Renforcement', kind:'training', positionHint:'Spécialité : force, préparation physique, mobilité…', activityTypes:['Renforcement général','Haut du corps','Bas du corps','Mobilité','Récupération'] }),
+  freezeSport({ id:'strength', name:'Musculation', kind:'training', positionHint:'Spécialité : force, préparation physique, mobilité…', activityTypes:['Renforcement général','Haut du corps','Bas du corps','Mobilité','Récupération'] }),
   freezeSport({ id:'football', name:'Football', kind:'team', positionHint:'Poste : défenseur, milieu, attaquant, gardien…', activityTypes:['Technique','Tactique','Match','Condition physique','Récupération'] }),
   freezeSport({ id:'swimming', name:'Natation', kind:'endurance', positionHint:'Nage ou distance : libre, dos, 100 m, 400 m…', activityTypes:['Endurance','Technique','Vitesse','Séance libre','Récupération'] }),
   freezeSport({ id:'cycling', name:'Cyclisme', kind:'endurance', positionHint:'Discipline : route, VTT, piste, gravel…', activityTypes:['Endurance','Sortie route','VTT','Technique','Récupération'] }),

@@ -16,7 +16,7 @@ function runTodayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.ge
 function runFmtDate(key){if(!key)return'Date non définie';return new Date(key+'T12:00:00').toLocaleDateString('fr-BE',{day:'numeric',month:'long',year:'numeric'})}
 function runEscape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toggleMainMenu(force){const menu=document.getElementById('mainMenu'),back=document.getElementById('mainMenuBackdrop');if(!menu||!back)return;const open=typeof force==='boolean'?force:menu.classList.contains('hide');menu.classList.toggle('hide',!open);back.classList.toggle('hide',!open)}
-function selectAthletixMode(mode){toggleMainMenu(false);document.getElementById('menuStrength')?.classList.toggle('active',mode==='strength');document.getElementById('menuRunning')?.classList.toggle('active',mode==='running');go(mode==='running'?'running':'home')}
+function selectAthletixMode(mode){toggleMainMenu(false);document.getElementById('menuStrength')?.classList.toggle('active',mode==='strength');document.getElementById('menuRunning')?.classList.toggle('active',mode==='running');go(mode==='running'?'running':'strength')}
 function runCurrentPhase(){return runTodayKey()<RUN_PHASE_DATE?'pre':'post'}
 function runPhaseText(){return runCurrentPhase()==='pre'?'Jusqu’au 28 février 2027':'À partir du 1er mars 2027'}
 function runWeekNumber(){const start=new Date((runData.planStart||runTodayKey())+'T12:00:00'),today=new Date(runTodayKey()+'T12:00:00');return Math.max(1,Math.min(8,Math.floor((today-start)/604800000)+1))}

@@ -25,7 +25,10 @@ for (const token of [
   'athletix_pro_run_preferences_v1',
   'id="mainMenu"',
   'id="menuStrength"',
-  'id="menuRunning"'
+  'id="menuRunning"',
+  'id="strength"',
+  'window.scrollTo(0,0)',
+  'ACCUEIL · MUSCULATION'
 ]) {
   if (!index.includes(token)) throw new Error('Élément ATHLETIX PRO absent : ' + token);
 }
@@ -88,6 +91,9 @@ try {
 
 
 const onboardingSource = await readFile(join(root, 'src/modules/profile/onboarding.js'), 'utf8');
+for (const token of ["REQUIRED_SPORT_IDS = Object.freeze(['strength','running'])", 'const MAX_SPORTS = 3', 'Tu peux choisir 3 sports maximum']) {
+  if (!onboardingSource.includes(token)) throw new Error('Règle de questionnaire absente : ' + token);
+}
 const onboardingTempDir = await mkdtemp(join(tmpdir(), 'athletix-pro-onboarding-check-'));
 try {
   const onboardingTemp = join(onboardingTempDir, 'onboarding.mjs');

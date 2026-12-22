@@ -9,20 +9,25 @@ const storage = {
 };
 const store = createSportProfileStore(storage);
 const profile = store.save({
-  primarySportId: 'hockey',
+  primarySportId: 'strength',
   sports: [
-    { sportId: 'hockey', position: 'Défenseur', experience: 'intermédiaire', goals: ['Progresser techniquement'] },
-    { sportId: 'running', discipline: '5 km', goals: ['Courir régulièrement'] }
+    { sportId: 'strength', goals: ['Développer une technique maîtrisée'] },
+    { sportId: 'running', discipline: '5 km', goals: ['Courir régulièrement'] },
+    { sportId: 'hockey', position: 'Défenseur', experience: 'intermédiaire', goals: ['Progresser techniquement'] }
   ],
   weeklyAvailability: ['monday', 'wednesday', 'saturday'],
   equipment: ['Bâtons', 'Chaussures']
 });
-assert.equal(profile.primarySportId, 'hockey');
-assert.equal(store.load().sports.length, 2);
+assert.equal(profile.primarySportId, 'strength');
+assert.equal(store.load().sports.length, 3);
+assert.deepEqual(new Set(store.load().sports.map(x => x.sportId)), new Set(['strength','running','hockey']));
 assert.equal([...data.keys()][0], 'athletix-pro-profile:sport-profile-v1');
 assert.throws(() => createSportProfile({ sports: [{ sportId: 'hockey' }, { sportId: 'hockey' }] }));
-assert.throws(() => createSportProfile({ sports: [{ sportId: 'hockey' }], primarySportId: 'running' }));
-assert.throws(() => createSportProfile({ sports: [{ sportId: 'hockey' }], weeklyAvailability: ['funday'] }));
+assert.throws(() => createSportProfile({ sports: [{ sportId: 'strength' }, { sportId: 'hockey' }] }));
+assert.throws(() => createSportProfile({ sports: [{ sportId: 'running' }, { sportId: 'hockey' }] }));
+assert.throws(() => createSportProfile({ sports: [{ sportId: 'strength' }, { sportId: 'running' }, { sportId: 'hockey' }, { sportId: 'tennis' }] }));
+assert.throws(() => createSportProfile({ sports: [{ sportId: 'strength' }, { sportId: 'running' }], primarySportId: 'hockey' }));
+assert.throws(() => createSportProfile({ sports: [{ sportId: 'strength' }, { sportId: 'running' }], weeklyAvailability: ['funday'] }));
 store.clear();
 assert.equal(store.load(), null);
 console.log('Module profil sportif ATHLETIX PRO : tests réussis.');

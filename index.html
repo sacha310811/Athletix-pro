@@ -619,12 +619,17 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
 <main>
 <section id="home">
  <div class="home-welcome">
-  <div class="home-welcome-copy"><div class="eyebrow">ATHLETIX · TON ESPACE</div><h1>Salut !<br><span>On avance à ton rythme.</span></h1><p>Prêt à voir ce qui t’attend cette semaine ?</p></div>
+  <div class="home-welcome-copy"><div class="eyebrow">ACCUEIL · MUSCULATION</div><h1>Mon espace<br><span>Musculation.</span></h1><p>Ton programme, tes séances et ta progression, réunis au même endroit.</p></div>
   <div class="home-mascot" role="img" aria-label="Mascotte sportive ATHLETIX">
    <svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="mascotBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff777d"/><stop offset="1" stop-color="#d91f2c"/></linearGradient></defs>
     <ellipse cx="92" cy="158" rx="55" ry="10" fill="#000" opacity=".28"/><path d="M47 73 37 27Q36 18 45 24L76 49Q91 43 108 49L139 24Q148 18 147 29L137 77Q150 91 146 117Q141 151 92 151Q43 151 36 117Q32 92 47 73Z" fill="url(#mascotBody)" stroke="#ff9da1" stroke-width="3"/><path d="M52 72Q68 57 90 60Q113 57 132 72Q143 88 136 111Q129 135 91 137Q54 135 45 111Q39 88 52 72Z" fill="#f7e9e7"/><ellipse cx="72" cy="91" rx="7" ry="10" fill="#25252b"/><ellipse cx="111" cy="91" rx="7" ry="10" fill="#25252b"/><circle cx="74" cy="87" r="2.5" fill="#fff"/><circle cx="113" cy="87" r="2.5" fill="#fff"/><path d="M84 108Q92 115 100 108" fill="none" stroke="#25252b" stroke-width="3" stroke-linecap="round"/><path d="M52 125Q39 145 24 141M132 125Q145 145 160 141" fill="none" stroke="#ff777d" stroke-width="11" stroke-linecap="round"/><path d="M72 148 66 160M111 148 118 160" stroke="#f7e9e7" stroke-width="12" stroke-linecap="round"/><path d="M56 159H76M108 159H129" stroke="#25252b" stroke-width="9" stroke-linecap="round"/><path d="M83 47 90 34 98 47" fill="none" stroke="#ffb5b8" stroke-width="4" stroke-linecap="round"/>
    </svg><span>ATHLETIX</span>
   </div>
+ </div>
+ <div class="card home-strength-card">
+  <div class="eyebrow">FOCUS PRINCIPAL</div><h2>Ta musculation</h2>
+  <p class="muted">Retrouve ton programme et note tes séances de renforcement au même endroit.</p>
+  <div class="quick-actions"><button class="secondary" onclick="go('program')">Mon programme</button><button onclick="go('workout')">Enregistrer une séance</button></div>
  </div>
  <div class="card hero home-next-card"><div class="hero-top"><span class="hero-kicker">À VENIR</span><span class="live-dot">TON PLANNING</span></div><div class="hero-session"><div><span class="hero-label">PROCHAINE ACTIVITÉ</span><h2 id="homeNextTitle">Chargement du planning…</h2><p id="homeNextText" class="muted">Ton prochain rendez-vous apparaîtra ici.</p></div><div class="hero-arrow">↗</div></div><button class="hero-cta" onclick="go('program')">VOIR MA PROCHAINE SÉANCE <span>→</span></button></div>
  <div class="section-heading"><div><div class="eyebrow">EN UN COUP D’ŒIL</div><h2>Ta semaine</h2></div><button class="text-action" onclick="go('progress')">Progression ↗</button></div>
@@ -632,6 +637,21 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
   <div class="card home-activity-card"><div class="section-heading"><div><div class="eyebrow">TON MULTISPORT</div><h2>Activités récentes</h2></div><button class="text-action" onclick="go('progress')">Tout voir ↗</button></div><p class="muted" id="homeActivitySummary">Tes activités enregistrées apparaîtront ici.</p><div id="homeActivityFeed" class="home-activity-feed"><p class="small muted">Aucune activité récente.</p></div><p class="small" id="homePerformanceNote">Tes statistiques se mettront à jour au fil de tes activités.</p></div>
  <div class="card coach-card home-coach-card"><div class="coach-symbol">✦</div><div class="eyebrow">LE CONSEIL DU COACH</div><h2 id="coachHeadline">On commence simplement.</h2><p id="coachSummary" class="muted">Enregistre tes séances et tes sensations pour adapter le programme.</p><button class="secondary" onclick="go('coach')">Ouvrir le coach <span>→</span></button></div>
  <div class="card week-card"><div class="section-heading"><div><div class="eyebrow">ORGANISATION</div><h2>Les prochains jours</h2></div><button class="text-action" onclick="go('calendar')">Agenda ↗</button></div><div id="weekPlan"></div></div>
+</section>
+<section id="strength" class="hide">
+ <div class="eyebrow">ESPACE MUSCULATION</div><h1>Musculation</h1>
+ <p class="muted">Un espace dédié à tes entraînements de renforcement, sans les outils de course à pied.</p>
+ <div class="card hero">
+  <div class="hero-top"><span class="hero-kicker">TON ESPACE DÉDIÉ</span><span class="live-dot">MUSCULATION</span></div>
+  <h2 style="margin:15px 0 7px">Construis ta progression</h2>
+  <p class="muted">Consulte tes séances adaptées et organise ton travail avec une technique maîtrisée.</p>
+  <button class="hero-cta" onclick="go('program')">OUVRIR MON PROGRAMME <span>→</span></button>
+ </div>
+ <div class="grid">
+  <div class="card"><div class="eyebrow">CARNET</div><h2>Enregistrer une séance</h2><p class="muted">Ajoute tes exercices, séries et répétitions de musculation.</p><button onclick="go('workout')">Ouvrir mon carnet</button></div>
+  <div class="card"><div class="eyebrow">EXERCICES</div><h2>Bibliothèque</h2><p class="muted">Retrouve les exercices et leurs explications.</p><button class="secondary" onclick="go('library')">Voir la bibliothèque</button></div>
+ </div>
+ <div class="card"><div class="eyebrow">SUIVI</div><h2>Ma progression</h2><p class="muted">Consulte tes séries, tes séances et tes repères de musculation.</p><button class="secondary" onclick="go('progress')">Voir ma progression</button></div>
 </section>
 <section id="program" class="hide">
  <div class="eyebrow">PROGRAMME ADAPTATIF · MAISON</div><h1>Les séances prévues</h1><p class="muted">Pour le moment, le coach propose uniquement des exercices réalisables à la maison avec ton matériel. Les machines de salle restent dans la bibliothèque et ne sont pas ajoutées aux séances.</p>
@@ -644,7 +664,7 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
 </section>
 <section id="workout" class="hide">
  <div class="eyebrow">CARNET D'ENTRAÎNEMENT</div><h1>Mes séances</h1>
- <div class="card session-status-card"><h2>Séance en cours</h2><select id="sessionType"><option>Mardi — Séance A</option><option>Mercredi — Séance C</option><option>Jeudi — Séance B</option><option>Autre entraînement</option><option>Hockey</option></select><button id="manualStartBtn" onclick="startSession()">Démarrer une séance</button><p class="muted" id="activeSession">Aucune séance en cours.</p><div id="sessionClockPanel" class="session-clock hide"><span class="eyebrow">TEMPS ÉCOULÉ</span><strong id="sessionClock">00:00</strong><span class="small">Chronomètre de la séance</span></div><button id="finishBtn" class="secondary hide" onclick="finishSession()">Terminer et enregistrer</button></div>
+ <div class="card session-status-card"><h2>Séance en cours</h2><select id="sessionType"><option>Mardi — Séance A</option><option>Mercredi — Séance C</option><option>Jeudi — Séance B</option><option>Autre séance de musculation</option></select><button id="manualStartBtn" onclick="startSession()">Démarrer une séance</button><p class="muted" id="activeSession">Aucune séance en cours.</p><div id="sessionClockPanel" class="session-clock hide"><span class="eyebrow">TEMPS ÉCOULÉ</span><strong id="sessionClock">00:00</strong><span class="small">Chronomètre de la séance</span></div><button id="finishBtn" class="secondary hide" onclick="finishSession()">Terminer et enregistrer</button></div>
  <div id="guidedWorkout" class="card guided-workout hide">
   <div class="guided-top"><span class="eyebrow">MODE ENTRAÎNEMENT · GUIDÉ</span><span id="guidedProgress" class="tag">Exercice 1/7</span></div>
   <div class="bar guided-bar"><i id="guidedBar" style="width:0%"></i></div>
@@ -979,10 +999,11 @@ function toggleMainMenu(force){
  document.body.style.overflow=open?'hidden':'';
 }
 function go(id){
- if(id==='running'||id==='hockey')window.athletixCurrentSportId=id;
+ if(['home','strength','workout'].includes(id))window.athletixCurrentSportId='strength';
+ else if(id==='running'||id==='hockey')window.athletixCurrentSportId=id;
  else if(id==='apGenericSport'&&window.athletixActiveGenericSportId)window.athletixCurrentSportId=window.athletixActiveGenericSportId;
  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hide',s.id!==id));
- const tabPage=id==='apPrograms'?'program':id==='apGenericSport'?'workout':id;
+ const tabPage=id==='strength'?'home':id==='apPrograms'?'program':id==='apGenericSport'?'workout':id;
  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===tabPage));
  const runningMode=id==='running',hockeyMode=id==='hockey';
  const activeSport=window.athletixCurrentSportId||window.athletixSelectedSportId||'strength';
@@ -992,6 +1013,7 @@ function go(id){
  document.getElementById('menuHockey')?.classList.toggle('active',activeSport==='hockey');
  document.querySelectorAll('#apOtherSportsMenu [data-sport-id]').forEach(button=>button.classList.toggle('active',button.dataset.sportId===activeSport));
  render();if(id==='library')renderLibrary();if(runningMode)renderRun?.();if(hockeyMode)renderHockey();if(id==='bodymetrics')renderBodyMeasurements();
+ window.scrollTo(0,0);
 }
 let guided=null,guidedTimerHandle=null,guidedSeconds=60,sessionClockHandle=null;
 function beginPlanned(name){document.getElementById('sessionType').value=name;go('workout');startGuidedSession(name)}

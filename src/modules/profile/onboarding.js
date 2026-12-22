@@ -10,6 +10,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sportNames = Object.freeze(Object.fromEntries(BUILT_IN_SPORTS.map(sport => [sport.id, sport.name])));
+const REQUIRED_SPORT_IDS = Object.freeze(['strength','running']);
+const MAX_SPORTS = 3;
 window.loadAthletixCloudActivities = async function(){
   const {data:{user:current},error:authError}=await supabase.auth.getUser();
   if(authError||!current)return [];
@@ -90,7 +92,6 @@ function renderSportDashboard(sportRows, primarySportId) {
     const id = button.dataset.openSport;
     if (id === 'strength') {
       window.selectAthletixMode?.('strength');
-      window.openAthletixSession?.();
     } else if (id === 'running') window.selectAthletixMode?.('running');
     else if (id === 'hockey') { window.toggleMainMenu?.(false); window.go?.('hockey'); }
   }));
@@ -198,7 +199,7 @@ function applySportConfiguration(sportRows, primarySportId) {
   mountSportPrograms({supabase,user,sports:rows,profile,sportNames,dayOptions});
   const primary = primarySportId || rows.find(x => x.is_primary)?.sport_id || rows[0]?.sport_id;
   window.athletixSelectedSportId = primary || 'strength';
-  window.athletixCurrentSportId = window.athletixSelectedSportId;
+  window.athletixCurrentSportId = 'strength';
   document.querySelectorAll('#mainMenu .menu-choice').forEach(button => button.classList.remove('active'));
   if (primary === 'running') $('menuRunning')?.classList.add('active');
   else if (primary === 'hockey') $('menuHockey')?.classList.add('active');
@@ -214,14 +215,14 @@ function applySportConfiguration(sportRows, primarySportId) {
   });
 }
 window.goToAthletixHome = function() {
-  window.athletixCurrentSportId = window.athletixSelectedSportId || 'strength';
+  window.athletixCurrentSportId = 'strength';
   window.go?.('home');
 };
 window.selectAthletixMode = function(mode) {
   window.toggleMainMenu?.(false);
   if (!['strength','running','hockey'].includes(mode)) return;
   window.athletixCurrentSportId = mode;
-  if (mode === 'strength') window.go?.('home');
+  if (mode === 'strength') window.go?.('strength');
   else window.go?.(mode);
 };
 window.openAthletixSession = function() {
@@ -245,7 +246,7 @@ function injectStyles() {
   .ap-progress{height:6px;border-radius:9px;background:#29292f;margin:20px 0;overflow:hidden}.ap-progress span{display:block;height:100%;background:linear-gradient(90deg,#ff3038,#ff777d);transition:width .2s}
   .ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 18px}
   .ap-option{display:flex;align-items:center;gap:9px;border:1px solid #45454d;background:#111114;border-radius:12px;padding:12px;min-height:48px;color:#f5f5f6;font-size:13px}
-  .ap-option:has(input:checked){border-color:#ff3038;background:#301317}.ap-option input{accent-color:#ff3038;width:17px;height:17px;flex:0 0 17px}
+  .ap-option:has(input:checked){border-color:#ff3038;background:#301317}.ap-option input{accent-color:#ff3038;width:17px;height:17px;flex:0 0 17px}.ap-option input:disabled{opacity:.7}.ap-required-sport{display:block;color:#ff858a;font-size:9px;letter-spacing:.5px;margin-top:3px}
   .ap-field{display:block;margin:15px 0 6px;font-size:12px;font-weight:700;color:#e4e4e7}.ap-input,.ap-select,.ap-text{width:100%;padding:12px 13px;border:1px solid #45454d;border-radius:11px;background:#09090b;color:#fff;font:inherit}
   .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#ff3038,#ff777d);color:#ffffff}.ap-secondary{background:#29292f;color:#f5f5f6;border:1px solid #45454d}.ap-danger{background:#301317;color:#ffdce1;border:1px solid #713039}
   .ap-section{border-top:1px solid #333338;padding-top:18px;margin-top:18px}.ap-alert{display:none;background:#301317;border:1px solid #713039;border-radius:11px;padding:11px;margin:12px 0;color:#ffe5e7;font-size:13px}.ap-alert.show{display:block}
@@ -264,16 +265,17 @@ function makeOverlay(id, html) {
 }
 function showMessage(node, text) { const alert = node.querySelector('.ap-alert'); if (alert) { alert.textContent = text; alert.classList.add('show'); } }
 function selectedValues(root, name) { return [...root.querySelectorAll(`input[name="${name}"]:checked`)].map(el => el.value); }
-function checkboxGroup(items, name, selected = []) {
+function checkboxGroup(items, name, selected = [], locked = []) {
   return items.map(item => {
     const value = Array.isArray(item) ? item[0] : item, label = Array.isArray(item) ? item[1] : item;
-    return `<label class="ap-option"><input type="checkbox" name="${name}" value="${escapeHtml(value)}" ${selected.includes(value)?'checked':''}><span>${escapeHtml(label)}</span></label>`;
+    const required = locked.includes(value);
+    return `<label class="ap-option"><input type="checkbox" name="${name}" value="${escapeHtml(value)}" ${selected.includes(value)?'checked':''} ${required?'disabled':''}><span>${escapeHtml(label)}${required?'<small class="ap-required-sport">Obligatoire</small>':''}</span></label>`;
   }).join('');
 }
 function buildQuestionnaire(existing = {}) {
   const prefs = existing.preferences || {};
   const oldSports = Array.isArray(existing.sports) ? existing.sports : [];
-  const chosen = oldSports.map(x => x.sport_id);
+  const chosen = [...new Set([...REQUIRED_SPORT_IDS, ...oldSports.map(x => x.sport_id)])].slice(0, MAX_SPORTS);
   const known = Object.keys(sportNames);
   const allSports = [...known.map(id => [id,sportNames[id]]), ...(prefs.customSports || []).map(x => [x.id,x.name])];
   const root = makeOverlay('athProOnboarding', `
@@ -282,8 +284,8 @@ function buildQuestionnaire(existing = {}) {
    <p class="ap-muted">Quelques questions pour adapter tes modules, tes objectifs et ton planning. Tu pourras tout modifier plus tard dans Paramètres.</p>
    <div class="ap-progress"><span id="apProgress" style="width:25%"></span></div><div id="apError" class="ap-alert"></div>
    <form id="apOnboardingForm">
-    <section data-step="0"><h2>1. Quels sports pratiques-tu ?</h2><p class="ap-muted">Tu peux en choisir plusieurs. Le premier sera ton sport principal.</p>
-     <div class="ap-grid">${checkboxGroup(allSports,'sports',chosen)}</div>
+    <section data-step="0"><h2>1. Quels sports pratiques-tu ?</h2><p class="ap-muted">Musculation et course à pied sont obligatoires. Choisis au maximum un autre sport (3 au total).</p>
+     <div class="ap-grid">${checkboxGroup(allSports,'sports',chosen,REQUIRED_SPORT_IDS)}</div>
      <label class="ap-field" for="apCustomSport">Ajouter un sport personnalisé</label><div style="display:flex;gap:8px"><input class="ap-input" id="apCustomSport" maxlength="40" placeholder="Ex. volley, escalade…"><button class="ap-btn ap-secondary" type="button" id="apAddSport">Ajouter</button></div>
      <div id="apCustomList"></div>
     </section>
@@ -354,17 +356,26 @@ function buildQuestionnaire(existing = {}) {
   const renderCustom = () => {
     const box = $('apCustomList'); if (box) box.innerHTML = customSports.map(x=>`<span class="ap-pill">${escapeHtml(x.name)}</span>`).join('');
   };
-  root.querySelectorAll('input[name="sports"]').forEach(el => el.addEventListener('change', updatePrimary));
+  const handleSportChange = el => {
+    if (el.checked && selectedValues(root,'sports').length > MAX_SPORTS) {
+      el.checked = false;
+      showMessage(root,'Tu peux choisir 3 sports maximum : musculation, course à pied et un sport supplémentaire.');
+    }
+    updatePrimary();
+  };
+  root.querySelectorAll('input[name="sports"]').forEach(el => el.addEventListener('change', () => handleSportChange(el)));
   $('apAddSport').addEventListener('click', () => {
     const input = $('apCustomSport'), name = input.value.trim();
     if (name.length < 2) return;
+    if (selectedValues(root,'sports').length >= MAX_SPORTS) return showMessage(root,'Tu as déjà choisi 3 sports. Décoche ton sport supplémentaire avant d’en ajouter un autre.');
     let id = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,28);
     if (!id) id = 'custom-sport';
     if (allSports.some(x=>x[0]===id) || customSports.some(x=>x.id===id)) return showMessage(root,'Ce sport existe déjà dans la liste.');
     customSports.push({id,name}); allSports.push([id,name]);
     const holder = root.querySelector('section[data-step="0"] .ap-grid');
     holder.insertAdjacentHTML('beforeend',checkboxGroup([[id,name]],'sports',[id]));
-    holder.lastElementChild.querySelector('input').addEventListener('change',updatePrimary);
+    const customCheckbox = holder.lastElementChild.querySelector('input');
+    customCheckbox.addEventListener('change', () => handleSportChange(customCheckbox));
     input.value=''; updatePrimary(); renderCustom();
   });
   const renderStep = () => {
@@ -377,7 +388,11 @@ function buildQuestionnaire(existing = {}) {
     }
   };
   $('apNext').addEventListener('click',()=>{
-    if(step===0 && !selectedValues(root,'sports').length) return showMessage(root,'Choisis au moins un sport pour continuer.');
+    if(step===0) {
+      const ids=selectedValues(root,'sports');
+      if(!REQUIRED_SPORT_IDS.every(id=>ids.includes(id))) return showMessage(root,'La musculation et la course à pied sont obligatoires.');
+      if(ids.length>MAX_SPORTS) return showMessage(root,'Choisis 3 sports maximum.');
+    }
     if(step===1 && !selectedValues(root,'sports').some(id => (sportDetails[id]?.goals || []).length)) return showMessage(root,'Choisis au moins un objectif pour au moins un de tes sports.');
     if(step===2 && !selectedValues(root,'days').length) return showMessage(root,'Sélectionne au moins un jour disponible.');
     step=Math.min(3,step+1); renderStep();
@@ -391,7 +406,9 @@ function buildQuestionnaire(existing = {}) {
       const displayName=$('apDisplayName').value.trim();
       if(!displayName) throw new Error('Entre un nom affiché.');
       if (!user?.id) throw new Error('Ta session a expiré. Reconnecte-toi puis réessaie.');
-      if (!ids.length || !ids.includes(primary)) throw new Error('Sélectionne au moins un sport et vérifie ton sport principal.');
+      if (!REQUIRED_SPORT_IDS.every(id=>ids.includes(id))) throw new Error('La musculation et la course à pied sont obligatoires.');
+      if (ids.length > MAX_SPORTS) throw new Error('Choisis 3 sports maximum.');
+      if (!ids.length || !ids.includes(primary)) throw new Error('Sélectionne un sport principal parmi tes sports.');
       const selected=ids.map(id=>({user_id:user.id,sport_id:id,is_primary:id===primary,discipline:id==='running'?'running':null,position:sportDetails[id]?.position.trim()||null,experience_level:sportDetails[id]?.experience||'beginner',goals:sportDetails[id]?.goals||[],equipment,availability:{days}}));
       const {error:profileError}=await supabase.from('profiles').upsert({user_id:user.id,display_name:displayName,onboarding_completed:false,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}}, {onConflict:'user_id'});
       if(profileError) throw profileError;

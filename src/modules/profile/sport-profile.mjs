@@ -15,8 +15,8 @@ function cleanText(value, max, label) {
  */
 export function createSportProfile(input = {}) {
   const sportsInput = Array.isArray(input.sports) ? input.sports : [];
-  if (sportsInput.length < 1 || sportsInput.length > 12) {
-    throw new TypeError('Choisis entre 1 et 12 sports.');
+  if (sportsInput.length < 2 || sportsInput.length > 3) {
+    throw new TypeError('Choisis 2 ou 3 sports, avec la musculation et la course à pied obligatoires.');
   }
 
   const seen = new Set();
@@ -33,6 +33,10 @@ export function createSportProfile(input = {}) {
         .slice(0, 8).map(goal => cleanText(goal, 80, 'Objectif')).filter(Boolean))
     });
   });
+
+  if (!seen.has('strength') || !seen.has('running')) {
+    throw new TypeError('La musculation et la course à pied sont obligatoires.');
+  }
 
   const primarySportId = String(input.primarySportId ?? sports[0].sportId).trim().toLowerCase();
   if (!seen.has(primarySportId)) throw new TypeError('Le sport principal doit faire partie des sports choisis.');
