@@ -11,6 +11,32 @@ const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sportNames = Object.freeze(Object.fromEntries(BUILT_IN_SPORTS.map(sport => [sport.id, sport.name])));
 const activityTypes = Object.freeze(Object.fromEntries(BUILT_IN_SPORTS.map(sport => [sport.id, sport.activityTypes])));
+
+const SPORT_METRICS = {
+ hockey:[{key:'distance_km',label:'Distance parcourue',kind:'number',unit:'km',min:0,max:30,step:0.1},{key:'position_played',label:'Poste joué',options:['Gardien','Défenseur','Milieu','Attaquant']}],
+ football:[{key:'distance_km',label:'Distance parcourue',kind:'number',unit:'km',min:0,max:50,step:0.1},{key:'position_played',label:'Poste joué',options:['Gardien','Défenseur','Milieu','Attaquant']}],
+ running:[{key:'distance_km',label:'Distance parcourue',kind:'number',unit:'km',min:0,max:100,step:0.1},{key:'terrain',label:'Type de parcours',options:['Route','Piste','Sentier','Tapis']}],
+ swimming:[{key:'distance_m',label:'Distance nagée',kind:'number',unit:'m',min:0,max:10000,step:25},{key:'stroke',label:'Nage principale',options:['Nage libre','Dos','Brasse','Papillon','4 nages']}],
+ cycling:[{key:'distance_km',label:'Distance parcourue',kind:'number',unit:'km',min:0,max:300,step:0.1},{key:'terrain',label:'Type de sortie',options:['Route','VTT','Gravel','Piste','Vélo intérieur']}],
+ tennis:[{key:'format',label:'Format',options:['Simple','Double','Entraînement']},{key:'sets_played',label:'Nombre de sets',kind:'number',min:0,max:10,step:1}],
+ basketball:[{key:'role',label:'Poste joué',options:['Meneur','Arrière','Ailier','Ailier fort','Pivot']},{key:'session_focus',label:'Travail principal',options:['Dribble','Tirs','Passes','Défense','Jeu collectif']}]
+};
+function renderSportMetricFields(sportId){
+ const fields=SPORT_METRICS[sportId]||[];if(!fields.length)return '';
+ return '<div class="ap-sport-metrics"><div class="ap-kicker">REPÈRES PROPRES AU SPORT</div><p class="ap-muted">Facultatif : complète uniquement ce que tu connais.</p>'+
+ fields.map(field=>{const id='apMetric_'+field.key;if(field.kind==='number')return '<label class="ap-field" for="'+id+'">'+escapeHtml(field.label)+' ('+escapeHtml(field.unit)+')</label><input class="ap-input" id="'+id+'" type="number" min="'+field.min+'" max="'+field.max+'" step="'+field.step+'" placeholder="Facultatif">';return '<label class="ap-field" for="'+id+'">'+escapeHtml(field.label)+'</label><select class="ap-input" id="'+id+'"><option value="">Non renseigné</option>'+field.options.map(option=>'<option value="'+escapeHtml(option)+'">'+escapeHtml(option)+'</option>').join('')+'</select>';}).join('')+'</div>';
+}
+function readSportMetricValues(sportId){
+ const result={};
+ for(const field of SPORT_METRICS[sportId]||[]){const value=$('apMetric_'+field.key)?.value?.trim()||'';if(!value)continue;if(field.kind==='number'){const number=Number(value);if(!Number.isFinite(number)||number<field.min||number>field.max)throw new Error('Vérifie le champ « '+field.label+' ».');result[field.key]=number;}else result[field.key]=value;}
+ return result;
+}
+function renderSavedSportMetrics(metrics={}){
+ const labels={distance_km:'Distance',distance_m:'Distance',position_played:'Poste',stroke:'Nage',terrain:'Parcours',format:'Format',sets_played:'Sets',role:'Poste',session_focus:'Travail'};
+ const parts=Object.entries(metrics||{}).map(([key,value])=>labels[key]?labels[key]+': '+value+(key==='distance_km'?' km':key==='distance_m'?' m':''):null).filter(Boolean);
+ return parts.length?'<p class="ap-muted">'+parts.map(escapeHtml).join(' · ')+'</p>':'';
+}
+
 const defaultActivityTypes = ['Entraînement','Technique','Condition physique','Compétition','Récupération'];
 const goalOptions = ['Force', 'Vitesse', 'Endurance', 'Technique', 'Mobilité', 'Condition physique', 'Préparation à une compétition', 'Régularité'];
 const equipmentOptions = ['Salle de sport', 'Haltères', 'Élastiques', 'Poids du corps', 'Terrain / stade', 'Vélo', 'Tapis de course', 'Aucun matériel'];
@@ -76,18 +102,19 @@ function openGenericSport(sportId) {
     '<label class="ap-field" for="apGenericType">Type d’activité</label><select class="ap-input" id="apGenericType">'+(activityTypes[sportId]||defaultActivityTypes).map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>').join('')+'</select>'+
     '<label class="ap-field" for="apGenericDate">Date</label><input class="ap-input" id="apGenericDate" type="date" value="'+new Date().toISOString().slice(0,10)+'">'+
     '<label class="ap-field" for="apGenericDuration">Durée (minutes)</label><input class="ap-input" id="apGenericDuration" type="number" min="1" max="600" value="60">'+
-    '<label class="ap-field" for="apGenericNotes">Notes</label><textarea class="ap-text" id="apGenericNotes" rows="3" maxlength="1000" placeholder="Ce que tu as travaillé, ton ressenti…"></textarea>'+
+    ''+renderSportMetricFields(sportId)+'<label class="ap-field" for="apGenericNotes">Notes</label><textarea class="ap-text" id="apGenericNotes" rows="3" maxlength="1000" placeholder="Ce que tu as travaillé, ton ressenti…"></textarea>'+
     '<div id="apGenericError" class="ap-alert"></div><div class="ap-actions"><button type="button" class="ap-btn ap-primary" id="apGenericSave">Enregistrer la séance</button></div></div>'+
     '<div class="ap-card"><div class="ap-kicker">MES STATISTIQUES</div><h2>Mon activité</h2><div id="apGenericStats" class="ap-generic-stats"><div class="ap-stat"><b>—</b><span>Séances</span></div><div class="ap-stat"><b>—</b><span>Minutes</span></div><div class="ap-stat"><b>—</b><span>30 derniers jours</span></div></div></div>'+
     '<div class="ap-card"><div class="ap-kicker">HISTORIQUE</div><h2>Mes dernières séances</h2><div id="apGenericHistory" class="ap-generic-history">Chargement…</div></div>';
   $('apGenericBack').addEventListener('click',()=>window.go?.('home'));
   $('apGenericSave').addEventListener('click',async()=>{
     const title=$('apGenericTitle').value.trim(), activityType=$('apGenericType').value, date=$('apGenericDate').value, duration=Number($('apGenericDuration').value), notes=$('apGenericNotes').value.trim();
+    let metrics; try { metrics=readSportMetricValues(sportId); } catch(metricError) { errorBox.textContent=metricError.message; return; }
     const errorBox=$('apGenericError'); errorBox.textContent='';
     if(!title || !date || !Number.isInteger(duration) || duration<1 || duration>600){errorBox.textContent='Vérifie le nom, la date et la durée de ta séance.';return;}
     const {data:{user:current},error:authError}=await supabase.auth.getUser();
     if(authError || !current){errorBox.textContent='Ta session a expiré. Reconnecte-toi.';return;}
-    const {error}=await supabase.from('training_sessions').insert({user_id:current.id,sport_id:sportId,session_type:'sport',title,started_at:new Date(date+'T12:00:00').toISOString(),duration_seconds:duration*60,notes,session_data:{source:'generic_sport_workspace',activity_type:activityType}});
+    const {error}=await supabase.from('training_sessions').insert({user_id:current.id,sport_id:sportId,session_type:'sport',title,started_at:new Date(date+'T12:00:00').toISOString(),duration_seconds:duration*60,notes,session_data:{source:'generic_sport_workspace',activity_type:activityType,metrics}});
     if(error){errorBox.textContent='Enregistrement impossible : '+error.message;return;}
     $('apGenericTitle').value='';$('apGenericNotes').value='';
     loadGenericSportHistory(sportId);
@@ -108,7 +135,7 @@ async function loadGenericSportHistory(sportId) {
   const minutes=Math.round(rows.reduce((sum,x)=>sum+Math.max(0,Number(x.duration_seconds)||0),0)/60);
   const stats=$('apGenericStats');
   if(stats) stats.innerHTML='<div class="ap-stat"><b>'+rows.length+'</b><span>Séances · 100 dernières max.</span></div><div class="ap-stat"><b>'+minutes+'</b><span>Minutes cumulées</span></div><div class="ap-stat"><b>'+recent+'</b><span>30 derniers jours</span></div>';
-  target.innerHTML=rows.length?rows.slice(0,12).map(x=>'<article class="ap-generic-history-item"><b>'+escapeHtml(x.title)+'</b><span>'+escapeHtml(x.session_data?.activity_type||'Séance')+' · '+new Date(x.started_at).toLocaleDateString('fr-BE')+' · '+Number(x.duration||0)+' min</span><p>'+escapeHtml(x.notes||'')+'</p><button type="button" class="ap-btn ap-danger ap-delete-session" data-session-id="'+escapeHtml(x.id)+'">Supprimer cette séance</button></article>').join(''):'Aucune séance enregistrée pour le moment.';
+  target.innerHTML=rows.length?rows.slice(0,12).map(x=>'<article class="ap-generic-history-item"><b>'+escapeHtml(x.title)+'</b><span>'+escapeHtml(x.session_data?.activity_type||'Séance')+' · '+new Date(x.started_at).toLocaleDateString('fr-BE')+' · '+Math.round(Number(x.duration_seconds||0)/60)+' min</span><p>'+renderSavedSportMetrics(x.session_data?.metrics||{})+escapeHtml(x.notes||'')+'</p><button type="button" class="ap-btn ap-danger ap-delete-session" data-session-id="'+escapeHtml(x.id)+'">Supprimer cette séance</button></article>').join(''):'Aucune séance enregistrée pour le moment.';
   target.querySelectorAll('[data-session-id]').forEach(button=>button.addEventListener('click',async()=>{
     if(!confirm('Supprimer définitivement cette séance ?'))return;
     button.disabled=true;
