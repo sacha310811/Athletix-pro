@@ -8,6 +8,15 @@ assert.equal(hockey.goal,'Vitesse, Technique');
 assert.equal(hockey.program_data.sessions.length,3);
 assert.deepEqual(hockey.schedule.map(x=>x.day),['monday','friday','saturday']);
 assert.ok(hockey.program_data.sessions.every(x=>x.duration_minutes>0));
+assert.ok(hockey.program_data.focus_areas.includes('Contrôle et conduite'));
+assert.ok(hockey.program_data.sport_guidance.length>20);
+for(const sport of ['football','swimming','cycling','tennis','basketball','running']){
+ const generated=buildSportProgram({sport,availableDays:['monday','wednesday','friday'],level:'beginner'});
+ assert.ok(generated.program_data.focus_areas.length>=3,sport+' focus areas');
+ assert.ok(generated.program_data.tracking_suggestions.length>=2,sport+' tracking');
+ assert.ok(generated.program_data.sport_guidance.length>20,sport+' guidance');
+}
+
 const strength = buildSportProgram({sport:'strength',availableDays:['monday','tuesday','wednesday','thursday']});
 assert.equal(strength.program_data.sessions.length,2);
 assert.match(strength.program_data.safety,/Pas de charge maximale/);
