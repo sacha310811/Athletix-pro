@@ -183,12 +183,12 @@ function buildQuestionnaire(existing = {}) {
     $('apBack').hidden=step===0; $('apNext').hidden=step===3; $('apSave').hidden=step!==3;
     if(step===3) {
       const ids=selectedValues(root,'sports'),names=ids.map(id=>allSports.find(x=>x[0]===id)?.[1]||customSports.find(x=>x.id===id)?.name||id);
-      $('apSummary').innerHTML='<p><b>Sports :</b> '+names.map(escapeHtml).join(', ')+'</p><p><b>Objectifs :</b> '+selectedValues(root,'goals').map(escapeHtml).join(', ')+'</p><p><b>Disponibilités :</b> '+selectedValues(root,'days').map(x=>dayOptions.find(d=>d[0]===x)?.[1]||x).join(', ')+'</p>';
+      const goalSummary=ids.map(id=>{const sport=allSports.find(x=>x[0]===id)?.[1]||customSports.find(x=>x.id===id)?.name||id;return escapeHtml(sport)+': '+(sportDetails[id]?.goals||[]).map(escapeHtml).join(', ')}).filter(x=>!x.endsWith(': ')).join(' · '); $('apSummary').innerHTML='<p><b>Sports :</b> '+names.map(escapeHtml).join(', ')+'</p><p><b>Objectifs par sport :</b> '+(goalSummary||'Aucun objectif')+'</p><p><b>Disponibilités :</b> '+selectedValues(root,'days').map(x=>dayOptions.find(d=>d[0]===x)?.[1]||x).join(', ')+'</p>';
     }
   };
   $('apNext').addEventListener('click',()=>{
     if(step===0 && !selectedValues(root,'sports').length) return showMessage(root,'Choisis au moins un sport pour continuer.');
-    if(step===1 && !selectedValues(root,'goals').length) return showMessage(root,'Choisis au moins un objectif.');
+    if(step===1 && !selectedValues(root,'sports').some(id => (sportDetails[id]?.goals || []).length)) return showMessage(root,'Choisis au moins un objectif pour au moins un de tes sports.');
     if(step===2 && !selectedValues(root,'days').length) return showMessage(root,'Sélectionne au moins un jour disponible.');
     step=Math.min(3,step+1); renderStep();
   });
