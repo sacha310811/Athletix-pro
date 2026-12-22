@@ -293,7 +293,7 @@ function buildQuestionnaire(existing = {}) {
      <p class="ap-muted">Chaque sport possède son propre profil, ses objectifs et son niveau. Tu peux donc suivre plusieurs disciplines sans mélanger leurs informations.</p>
      <div id="apSportDetails"></div>
     </section>
-    <section data-step="2" hidden><h2>3. Ton organisation</h2><label class="ap-field">Quels jours es-tu généralement disponible ?</label><div class="ap-grid">${checkboxGroup(dayOptions,'days',prefs.weeklyAvailability || [])}</div>
+    <section data-step="2" hidden><h2>3. Ton organisation</h2><p class="ap-muted">Choisis les jours souhaités pour chaque sport. Si deux sports tombent le même jour, le planning commun cherchera une autre date proche pour éviter les séances multiples.</p><div id="apSportDays"></div>
      <label class="ap-field" for="apDuration">Durée habituelle souhaitée</label><select class="ap-select" id="apDuration"><option value="30">Environ 30 minutes</option><option value="45" selected>Environ 45 minutes</option><option value="60">Environ 1 heure</option><option value="75">75 minutes ou plus</option><option value="flexible">Variable</option></select>
      <label class="ap-field">Matériel disponible</label><div class="ap-grid">${checkboxGroup(equipmentOptions,'equipment',prefs.equipment || [])}</div>
     </section>
@@ -305,6 +305,21 @@ function buildQuestionnaire(existing = {}) {
   </div></div>`);
   let step = 0, customSports = [...(prefs.customSports || [])];
   const sections = [...root.querySelectorAll('[data-step]')];
+  const sportDayChoices = Object.fromEntries(oldSports.map(x=>[x.sport_id,[...(x.availability?.days||prefs.weeklyAvailability||[])]]));
+  const renderSportDayChoices = () => {
+    const ids=selectedValues(root,'sports');
+    const host=$('apSportDays');
+    if(!host)return;
+    host.innerHTML=ids.map(id=>{
+      if(!sportDayChoices[id])sportDayChoices[id]=[...(prefs.weeklyAvailability||[])];
+      const label=allSports.find(x=>x[0]===id)?.[1]||customSports.find(x=>x.id===id)?.name||id;
+      return '<div class="ap-section"><h3>'+escapeHtml(label)+'</h3><div class="ap-grid">'+checkboxGroup(dayOptions,'days-'+id,sportDayChoices[id])+'</div></div>';
+    }).join('');
+    host.querySelectorAll('input[type="checkbox"]').forEach(input=>input.addEventListener('change',()=>{
+      const id=input.name.slice(5);
+      sportDayChoices[id]=selectedValues(root,input.name);
+    }));
+  };
   const sportDetails = Object.fromEntries(oldSports.map(x => [x.sport_id, {
     position: x.position || '',
     experience: x.experience_level || 'beginner',
@@ -381,9 +396,10 @@ function buildQuestionnaire(existing = {}) {
     sections.forEach((section,i)=>section.hidden=i!==step);
     $('apProgress').style.width=((step+1)*25)+'%';
     $('apBack').hidden=step===0; $('apNext').hidden=step===3; $('apSave').hidden=step!==3;
+    if(step===2) renderSportDayChoices();
     if(step===3) {
       const ids=selectedValues(root,'sports'),names=ids.map(id=>allSports.find(x=>x[0]===id)?.[1]||customSports.find(x=>x.id===id)?.name||id);
-      const goalSummary=ids.map(id=>{const sport=allSports.find(x=>x[0]===id)?.[1]||customSports.find(x=>x.id===id)?.name||id;return escapeHtml(sport)+': '+(sportDetails[id]?.goals||[]).map(escapeHtml).join(', ')}).filter(x=>!x.endsWith(': ')).join(' · '); $('apSummary').innerHTML='<p><b>Sports :</b> '+names.map(escapeHtml).join(', ')+'</p><p><b>Objectifs par sport :</b> '+(goalSummary||'Aucun objectif')+'</p><p><b>Disponibilités :</b> '+selectedValues(root,'days').map(x=>dayOptions.find(d=>d[0]===x)?.[1]||x).join(', ')+'</p>';
+      const goalSummary=ids.map(id=>{const sport=allSports.find(x=>x[0]===id)?.[1]||customSports.find(x=>x.id===id)?.name||id;return escapeHtml(sport)+': '+(sportDetails[id]?.goals||[]).map(escapeHtml).join(', ')}).filter(x=>!x.endsWith(': ')).join(' · '); $('apSummary').innerHTML='<p><b>Sports :</b> '+names.map(escapeHtml).join(', ')+'</p><p><b>Objectifs par sport :</b> '+(goalSummary||'Aucun objectif')+'</p><p><b>Disponibilités :</b> '+selectedValues(root,'sports').map(id=>(allSports.find(x=>x[0]===id)?.[1]||id)+': '+(sportDayChoices[id]||[]).map(x=>dayOptions.find(d=>d[0]===x)?.[1]||x).join(', ')).join(' · ')+'</p>';
     }
   };
   $('apNext').addEventListener('click',()=>{
@@ -393,14 +409,16 @@ function buildQuestionnaire(existing = {}) {
       if(ids.length>MAX_SPORTS) return showMessage(root,'Choisis 3 sports maximum.');
     }
     if(step===1 && !selectedValues(root,'sports').some(id => (sportDetails[id]?.goals || []).length)) return showMessage(root,'Choisis au moins un objectif pour au moins un de tes sports.');
-    if(step===2 && !selectedValues(root,'days').length) return showMessage(root,'Sélectionne au moins un jour disponible.');
+    if(step===2 && selectedValues(root,'sports').some(id=>!(sportDayChoices[id]||[]).length)) return showMessage(root,'Choisis au moins un jour pour chaque sport.');
     step=Math.min(3,step+1); renderStep();
   });
   $('apBack').addEventListener('click',()=>{step=Math.max(0,step-1);renderStep()});
   root.querySelector('#apOnboardingForm').addEventListener('submit',async e=>{
     e.preventDefault(); if(busy)return; busy=true; $('apSave').disabled=true; $('apSave').textContent='Enregistrement…';
     try {
-      const ids=selectedValues(root,'sports'), primary=$('apPrimary').value, days=selectedValues(root,'days'), equipment=selectedValues(root,'equipment');
+      const ids=selectedValues(root,'sports'), primary=$('apPrimary').value, equipment=selectedValues(root,'equipment');
+      const daysBySport=Object.fromEntries(ids.map(id=>[id,[...(sportDayChoices[id]||[])]]));
+      const days=[...new Set(ids.flatMap(id=>daysBySport[id]))];
       const goals = [...new Set(ids.flatMap(id => sportDetails[id]?.goals || []))];
       const displayName=$('apDisplayName').value.trim();
       if(!displayName) throw new Error('Entre un nom affiché.');
@@ -408,7 +426,7 @@ function buildQuestionnaire(existing = {}) {
       if (!REQUIRED_SPORT_IDS.every(id=>ids.includes(id))) throw new Error('La musculation et la course à pied sont obligatoires.');
       if (ids.length > MAX_SPORTS) throw new Error('Choisis 3 sports maximum.');
       if (!ids.length || !ids.includes(primary)) throw new Error('Sélectionne un sport principal parmi tes sports.');
-      const selected=ids.map(id=>({user_id:user.id,sport_id:id,is_primary:id===primary,discipline:id==='running'?'running':null,position:sportDetails[id]?.position.trim()||null,experience_level:sportDetails[id]?.experience||'beginner',goals:sportDetails[id]?.goals||[],equipment,availability:{days}}));
+      const selected=ids.map(id=>({user_id:user.id,sport_id:id,is_primary:id===primary,discipline:id==='running'?'running':null,position:sportDetails[id]?.position.trim()||null,experience_level:sportDetails[id]?.experience||'beginner',goals:sportDetails[id]?.goals||[],equipment,availability:{days:daysBySport[id]}}));
       const {error:profileError}=await supabase.from('profiles').upsert({user_id:user.id,display_name:displayName,onboarding_completed:false,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}}, {onConflict:'user_id'});
       if(profileError) throw profileError;
       // user_id is required by the INSERT RLS policy: auth.uid() must own every row.
