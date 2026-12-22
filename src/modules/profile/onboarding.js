@@ -474,5 +474,6 @@ async function start() {
     const {data:s}=await supabase.from('user_sports').select('*').eq('user_id',user.id);
     buildQuestionnaire({preferences:profile.preferences,sports:s||[]});
   } else {setWelcomeName(profile.display_name||user.user_metadata?.display_name||'');addSettingsEntry(); const {data:s}=await supabase.from('user_sports').select('*').eq('user_id',user.id); applySportConfiguration(s||[],profile.preferences?.primarySportId);}
+  window.dispatchEvent(new CustomEvent('athletix-profile-ready'));
 }
 start().catch(error=>console.error('Initialisation ATHLETIX PRO',error));
