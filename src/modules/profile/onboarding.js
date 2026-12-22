@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
 import { mountSportPrograms, programUiStyles } from '../programs/programs-ui.js';
-import { BUILT_IN_SPORTS, SPORT_BY_ID } from '../sports/catalog.mjs';
+import { BUILT_IN_SPORTS } from '../sports/catalog.mjs';
 
 const SUPABASE_URL = 'https://hvwrclmmytxhgasypncx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_TkxxTvunSuu9yydx9j292A_97RhC1fR';
