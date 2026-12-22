@@ -231,7 +231,6 @@ window.openAthletixSession = function() {
   if (sportId === 'running') { window.go?.('running'); window.runShowTab?.('record'); return; }
   if (sportId === 'hockey') {
     window.go?.('hockey');
-    $('hockeyCategory')?.scrollIntoView({behavior:'smooth',block:'center'});
     return;
   }
   openGenericSport(sportId);
