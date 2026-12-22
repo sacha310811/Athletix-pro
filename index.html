@@ -1734,7 +1734,7 @@ function renderUnifiedSportBreakdown(summary){
  const target=document.getElementById('progressSportBreakdown');if(!target)return;
  if(!summary.sports.length){target.innerHTML='<p class="muted">Aucune activité enregistrée sur cette période. Tes séances apparaîtront ici au fur et à mesure.</p>';return;}
  const names={strength:'Musculation',running:'Course',hockey:'Hockey',football:'Football',swimming:'Natation',cycling:'Cyclisme',tennis:'Tennis',basketball:'Basketball'};
- target.innerHTML='<table class="progress-info-table"><thead><tr><th>Sport</th><th>Séances</th><th>Minutes</th><th>Jours</th></tr></thead><tbody>'+summary.sports.map(s=>'<tr><th>'+esc(names[s.sportId]||s.sportName||s.sportId)+'</th><td>'+s.sessions+'</td><td>'+s.minutes+'</td><td>'+s.days+'</td></tr>').join('')+'</tbody></table>';
+ target.innerHTML='<table class="progress-info-table"><thead><tr><th>Sport</th><th>Séances</th><th>Minutes</th><th>Jours</th><th>Repères</th></tr></thead><tbody>'+summary.sports.map(s=>{const metric=s.distanceKm>0?s.distanceKm.toFixed(1)+' km':s.distanceM>0?s.distanceM+' m':s.sets>0?s.sets+' séries':'—';return '<tr><th>'+esc(names[s.sportId]||s.sportName||s.sportId)+'</th><td>'+s.sessions+'</td><td>'+s.minutes+'</td><td>'+s.days+'</td><td>'+metric+'</td></tr>'}).join('')+'</tbody></table>';
 }
 window.addEventListener('athletix-profile-ready',()=>refreshAthletixCloudActivities());
 async function refreshAthletixCloudActivities(){
@@ -1745,7 +1745,7 @@ async function refreshAthletixCloudActivities(){
   athletixCloudActivities=Array.isArray(rows)?rows:[];athletixCloudActivitiesLoadedAt=Date.now();
   renderProgressDashboard();
   const factors=document.getElementById('coachFactors');
-  if(factors){const summary=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);factors.textContent='Sur 7 jours : '+summary.sessions+' activité(s) enregistrée(s) tous sports confondus. '+summary.sports.map(s=>(namesForSport(s.sportId))+': '+s.sessions).join(' · ');}
+  if(factors){const summary=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7),sets=recentEntries(7).reduce((n,e)=>n+(Number(e.sets)||0),0);factors.textContent='Sur 7 jours : '+summary.sessions+' activité(s) tous sports confondus ('+summary.sports.map(s=>namesForSport(s.sportId)+': '+s.sessions).join(' · ')+'), '+sets+' série(s) de renforcement et '+recentHockeyDays(7)+' jour(s) de hockey noté(s).';}
  }).catch(()=>{}).finally(()=>{athletixCloudActivitiesPromise=null});
  return athletixCloudActivitiesPromise;
 }
