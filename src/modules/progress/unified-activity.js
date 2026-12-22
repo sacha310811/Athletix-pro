@@ -11,15 +11,15 @@
   (input.cloudSessions||[]).forEach(s=>{
    const sportId=String(s.sport_id||'other');
    if(['strength','running','hockey'].includes(sportId))return;
-   rows.push({id:'cloud:'+s.id,sportId,sportName:sportId,title:s.title||s.session_type||'Séance',date:dateKey(s.started_at),durationSeconds:Math.max(0,Number(s.duration_seconds)||0),source:'cloud'});
+   rows.push({id:'cloud:'+s.id,sportId,sportName:sportId,title:s.title||s.session_type||'Séance',date:dateKey(s.started_at),durationSeconds:Math.max(0,Number(s.duration_seconds)||0),distanceKm:Math.max(0,Number(s.session_data?.metrics?.distance_km)||0),distanceM:Math.max(0,Number(s.session_data?.metrics?.distance_m)||0),source:'cloud'});
   });
   const seen=new Set();
   return rows.filter(r=>r.date&&r.date<=dateKey(input.now||new Date())&&!seen.has(r.id)&&seen.add(r.id)).sort((a,b)=>b.date.localeCompare(a.date));
  }
  function summarizeRange(rows,minAge,maxAge,nowValue){
   const now=dateKey(nowValue||new Date()),selected=rows.filter(r=>ageOf(r.date,now)>=minAge&&ageOf(r.date,now)<maxAge),bySport={};
-  selected.forEach(r=>{const key=r.sportId;if(!bySport[key])bySport[key]={sportId:key,sportName:r.sportName,sessions:0,minutes:0,days:new Set(),distanceKm:0,sets:0};const s=bySport[key];s.sessions++;s.minutes+=Math.round((Number(r.durationSeconds)||0)/60);s.days.add(r.date);s.distanceKm+=Number(r.distanceKm)||0;s.sets+=Number(r.sets)||0});
-  const sports=Object.values(bySport).map(s=>({...s,days:s.days.size,distanceKm:Number(s.distanceKm.toFixed(1))})).sort((a,b)=>b.sessions-a.sessions||a.sportName.localeCompare(b.sportName,'fr'));
+  selected.forEach(r=>{const key=r.sportId;if(!bySport[key])bySport[key]={sportId:key,sportName:r.sportName,sessions:0,minutes:0,days:new Set(),distanceKm:0,distanceM:0,sets:0};const s=bySport[key];s.sessions++;s.minutes+=Math.round((Number(r.durationSeconds)||0)/60);s.days.add(r.date);s.distanceKm+=Number(r.distanceKm)||0;s.distanceM+=Number(r.distanceM)||0;s.sets+=Number(r.sets)||0});
+  const sports=Object.values(bySport).map(s=>({...s,days:s.days.size,distanceKm:Number(s.distanceKm.toFixed(1)),distanceM:Math.round(s.distanceM)})).sort((a,b)=>b.sessions-a.sessions||a.sportName.localeCompare(b.sportName,'fr'));
   return {sessions:selected.length,minutes:selected.reduce((n,r)=>n+Math.round((Number(r.durationSeconds)||0)/60),0),days:new Set(selected.map(r=>r.date)).size,sports,rows:selected};
  }
  function summarize(rows,days,nowValue){return summarizeRange(rows,0,days,nowValue)}
