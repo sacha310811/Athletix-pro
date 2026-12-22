@@ -113,6 +113,22 @@ function buildQuestionnaire(existing = {}) {
     select.innerHTML = ids.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(allSports.find(x=>x[0]===id)?.[1] || customSports.find(x=>x.id===id)?.name || id)}</option>`).join('');
     if (ids.includes(old)) select.value = old;
     if (ids.length && !select.value) select.value = ids[0];
+    const sport = select.value;
+    const label = $('apPosition')?.previousElementSibling;
+    const hints = {
+      hockey: ['Poste sur le terrain', 'Ex. défenseur, milieu, attaquant, gardien'],
+      running: ['Distance ou spécialité', 'Ex. 5 km, 10 km, trail, sprint'],
+      strength: ['Spécialité en renforcement', 'Ex. force générale, préparation physique'],
+      football: ['Poste sur le terrain', 'Ex. défenseur, milieu, attaquant, gardien'],
+      swimming: ['Nage ou distance', 'Ex. nage libre, dos, 100 m, 400 m'],
+      cycling: ['Discipline cycliste', 'Ex. route, VTT, piste, gravel'],
+      tennis: ['Discipline ou rôle', 'Ex. simple, double'],
+      basketball: ['Poste sur le terrain', 'Ex. meneur, arrière, ailier, pivot']
+    };
+    const hint = hints[sport] || ['Spécialité dans ce sport', 'Précise ton poste ou ta discipline'];
+    if (label) label.textContent = hint[0] + ' (facultatif)';
+    const field = $('apPosition');
+    if (field) field.placeholder = hint[1];
   };
   const renderCustom = () => {
     const box = $('apCustomList'); if (box) box.innerHTML = customSports.map(x=>`<span class="ap-pill">${escapeHtml(x.name)}</span>`).join('');
