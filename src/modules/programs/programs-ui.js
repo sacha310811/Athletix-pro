@@ -238,7 +238,7 @@ async function completePlannedSession(id,button) {
 async function reschedulePlannedSession(id,button) {
   const config=currentConfig;if(!config)return;
   const date=button.parentElement.querySelector('input[type="date"]')?.value;
-  if(!date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date<localDateKey(new Date())) {
+  if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<localDateKey(new Date())) {
     const message=$('apProgramsMessage');if(message)message.textContent='Choisis une date valide à partir d’aujourd’hui.';
     return;
   }
