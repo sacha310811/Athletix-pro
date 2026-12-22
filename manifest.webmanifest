@@ -9,13 +9,13 @@
   "theme_color": "#0b0b12",
   "icons": [
     {
-      "src": "athletix-app-38.svg?v=1001",
+      "src": "athletix-pro-logo.svg?v=pro-logo-1",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "athletix-app-38.svg?v=720",
+      "src": "athletix-pro-logo.svg?v=pro-logo-1",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
