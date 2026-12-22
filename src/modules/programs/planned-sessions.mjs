@@ -79,11 +79,19 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
 
     const availableSlots=eligibleDates.slice();
     for(const candidate of candidates){
-      const choiceIndex=availableSlots.findIndex(date=>
-        !reservedSet.has(String(candidate.program.id)+'|'+localDateKey(date))
-      );
-      if(choiceIndex<0)continue;
-      const date=availableSlots.splice(choiceIndex,1)[0];
+      const preferredDay=DAY_KEYS.indexOf(candidate.session.day);
+      const choices=availableSlots
+        .map((date,index)=>({date,index}))
+        .filter(item=>!reservedSet.has(String(candidate.program.id)+'|'+localDateKey(item.date)))
+        .sort((a,b)=>{
+          const distance=date=>{
+            const actual=date.getDay()===0?6:date.getDay()-1;
+            return Math.min((actual-preferredDay+7)%7,(preferredDay-actual+7)%7);
+          };
+          return distance(a.date)-distance(b.date)||a.date-b.date;
+        });
+      if(!choices.length)continue;
+      const date=availableSlots.splice(choices[0].index,1)[0];
       rows.push({
         user_id:userId,
         program_id:candidate.program.id,
