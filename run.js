@@ -3,6 +3,7 @@ const RUN_DB_KEY='athletix_pro_run_data_v1', RUN_PREF_KEY='athletix_pro_run_pref
 const RUN_PHASE_DATE='2027-03-01';
 function runLoadData(){try{const d=JSON.parse(localStorage.getItem(RUN_DB_KEY)||'null');if(d&&Array.isArray(d.sessions)&&Array.isArray(d.goals))return d}catch(e){}return{goal:null,goals:[],sessions:[],planStart:'2026-12-14'}}
 let runData=runLoadData();
+window.getAthletixRunSessions=()=>runData.sessions||[];
 if(!runData.planStart)runData.planStart='2026-12-14';
 function runSaveData(){localStorage.setItem(RUN_DB_KEY,JSON.stringify(runData))}
 function runLoadPrefs(){try{return JSON.parse(localStorage.getItem(RUN_PREF_KEY))||null}catch(e){return null}}
