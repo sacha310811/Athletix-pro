@@ -12,6 +12,105 @@ export function addLocalDays(date, amount) {
   return d;
 }
 
+
+// Répartit les séances de tous les programmes sur un calendrier commun.
+// Une seule séance par date et au moins un jour sans séance par semaine.
+export function buildMultisportPlannedSessionRows({programs,userId,startDate=new Date(),days=14,maxSessionsPerWeek=6}={}) {
+  if (!userId || !Array.isArray(programs) || !programs.length) {
+    throw new TypeError('Utilisateur et programmes multisports obligatoires.');
+  }
+  if (!(startDate instanceof Date) || Number.isNaN(startDate.getTime())) {
+    throw new TypeError('Date de départ invalide.');
+  }
+  if (!Number.isInteger(days) || days<1 || days>31) {
+    throw new TypeError('La période doit être comprise entre 1 et 31 jours.');
+  }
+  if (!Number.isInteger(maxSessionsPerWeek) || maxSessionsPerWeek<1 || maxSessionsPerWeek>6) {
+    throw new TypeError('Le maximum hebdomadaire doit être compris entre 1 et 6 séances.');
+  }
+
+  const prepared = programs.map(program => {
+    const sessions = Array.isArray(program?.program_data?.sessions) ? program.program_data.sessions : [];
+    const valid = sessions.filter(session =>
+      DAY_KEYS.includes(session?.day) &&
+      Number.isInteger(Number(session.duration_minutes)) &&
+      Number(session.duration_minutes)>0 &&
+      Number(session.duration_minutes)<=600
+    ).slice().sort((a,b)=>DAY_KEYS.indexOf(a.day)-DAY_KEYS.indexOf(b.day));
+    return {program, sessions:valid};
+  }).filter(item => item.program?.id && item.program?.sport_id && item.sessions.length);
+
+  if (!prepared.length) throw new TypeError('Aucun programme actif ne contient de séance planifiable.');
+
+  const availableDays = new Set(prepared.flatMap(item=>item.sessions.map(session=>session.day)));
+  const weeks = new Map();
+  const start = new Date(startDate.getFullYear(),startDate.getMonth(),startDate.getDate(),12);
+  for(let offset=0;offset<days;offset++){
+    const date=addLocalDays(start,offset);
+    const monday=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
+    monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+    const key=localDateKey(monday);
+    if(!weeks.has(key))weeks.set(key,[]);
+    weeks.get(key).push(date);
+  }
+
+  const rows=[];
+  for(const dates of weeks.values()){
+    const eligibleDates=dates.filter(date=>availableDays.has(DAY_KEYS[date.getDay()]));
+    const limit=Math.min(maxSessionsPerWeek,eligibleDates.length);
+    if(!limit)continue;
+
+    // Distribution équitable : un sport reçoit sa première séance avant
+    // qu'un autre sport reçoive sa deuxième.
+    const queues=prepared.map(item=>({
+      program:item.program,
+      sessions:item.sessions.map(session=>({...session}))
+    }));
+    const candidates=[];
+    while(candidates.length<limit && queues.some(queue=>queue.sessions.length)){
+      for(const queue of queues){
+        if(candidates.length>=limit)break;
+        const session=queue.sessions.shift();
+        if(session)candidates.push({program:queue.program,session});
+      }
+    }
+
+    const assigned=[];
+    const usedDates=new Set();
+    for(const candidate of candidates){
+      const preferred=DAY_KEYS.indexOf(candidate.session.day);
+      const choices=eligibleDates.filter(date=>!usedDates.has(localDateKey(date)));
+      choices.sort((a,b)=>{
+        const score=date=>{
+          const actual=DAY_KEYS.indexOf(DAY_KEYS[date.getDay()]);
+          const distance=Math.min((actual-preferred+7)%7,(preferred-actual+7)%7);
+          const adjacent=assigned.some(item=>
+            item.program.sport_id===candidate.program.sport_id &&
+            Math.abs((date-item.date)/86400000)===1
+          );
+          return distance*10+(adjacent?5:0);
+        };
+        return score(a)-score(b)||a-b;
+      });
+      const date=choices[0];
+      if(!date)continue;
+      usedDates.add(localDateKey(date));
+      assigned.push({date,program:candidate.program});
+      rows.push({
+        user_id:userId,
+        program_id:candidate.program.id,
+        sport_id:candidate.program.sport_id,
+        scheduled_for:localDateKey(date),
+        title:String(candidate.session.title||'Séance').slice(0,120),
+        focus:String(candidate.session.focus||''),
+        duration_minutes:Number(candidate.session.duration_minutes),
+        status:'planned'
+      });
+    }
+  }
+  return rows.sort((a,b)=>a.scheduled_for.localeCompare(b.scheduled_for));
+}
+
 export function buildPlannedSessionRows({programId,userId,sportId,sessions,startDate=new Date(),days=14}={}) {
   if (!programId || !userId || !sportId) throw new TypeError('Programme, utilisateur et sport obligatoires.');
   if (!Array.isArray(sessions) || !sessions.length) throw new TypeError('Le programme ne contient aucune séance.');

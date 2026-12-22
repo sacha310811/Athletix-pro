@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { buildSportProgram, formatProgramLevel } from '../src/modules/programs/sport-program.mjs';
-import { buildPlannedSessionRows, localDateKey, addLocalDays } from '../src/modules/programs/planned-sessions.mjs';
+import { buildPlannedSessionRows, buildMultisportPlannedSessionRows, localDateKey, addLocalDays } from '../src/modules/programs/planned-sessions.mjs';
 
 const hockey = buildSportProgram({sport:'hockey',sportLabel:'Hockey',goals:['Vitesse','Technique'],level:'intermediate',availableDays:['monday','wednesday','friday','saturday']});
 assert.equal(hockey.level,'intermediate');
@@ -25,6 +25,36 @@ assert.equal(custom.program_data.sessions.length,1);
 assert.equal(custom.program_data.sessions[0].day,'sunday');
 assert.throws(()=>buildSportProgram({sport:'running',availableDays:[]}),/jour disponible/);
 assert.equal(formatProgramLevel('returning'),'Reprise');
+
+const multisportStart = new Date(2026,11,21,12);
+const multisport = buildMultisportPlannedSessionRows({
+ userId:'user-1',startDate:multisportStart,days:14,
+ programs:[
+  {id:'strength-1',sport_id:'strength',program_data:{sessions:[
+   {day:'monday',title:'Musculation A',focus:'Technique',duration_minutes:30},
+   {day:'wednesday',title:'Musculation B',focus:'Stabilité',duration_minutes:30}
+  ]}},
+  {id:'running-1',sport_id:'running',program_data:{sessions:[
+   {day:'monday',title:'Course facile',focus:'Endurance',duration_minutes:25},
+   {day:'wednesday',title:'Course technique',focus:'Coordination',duration_minutes:25},
+   {day:'friday',title:'Sortie tranquille',focus:'Aisance',duration_minutes:35}
+  ]}},
+  {id:'hockey-1',sport_id:'hockey',program_data:{sessions:[
+   {day:'monday',title:'Hockey technique',focus:'Contrôle',duration_minutes:35},
+   {day:'wednesday',title:'Hockey jeu',focus:'Placement',duration_minutes:40},
+   {day:'friday',title:'Hockey collectif',focus:'Jeu',duration_minutes:40}
+  ]}}
+ ]
+});
+assert.equal(multisport.length,12);
+assert.equal(new Set(multisport.map(row=>row.scheduled_for)).size,multisport.length,'Une seule séance par date');
+for(let week=0;week<2;week++){
+ const weekRows=multisport.slice(week*6,(week+1)*6);
+ assert.equal(weekRows.length,6,'Maximum six séances par semaine');
+ assert.deepEqual(new Set(weekRows.map(row=>row.sport_id)),new Set(['strength','running','hockey']));
+}
+assert.ok(multisport.every(row=>row.user_id==='user-1'&&row.status==='planned'));
+assert.throws(()=>buildMultisportPlannedSessionRows({userId:'user-1',programs:[],startDate:multisportStart}),/programmes multisports/);
 
 const start = new Date(2026,11,22,12);
 const schedule = [

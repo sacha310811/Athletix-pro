@@ -1,5 +1,5 @@
 import { buildSportProgram, formatProgramLevel } from './sport-program.mjs';
-import { buildPlannedSessionRows, localDateKey, addLocalDays } from './planned-sessions.mjs';
+import { buildPlannedSessionRows, buildMultisportPlannedSessionRows, localDateKey, addLocalDays } from './planned-sessions.mjs';
 
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -107,7 +107,7 @@ async function renderSportPrograms() {
       (program ? '<div class="ap-program-current"><b>'+escapeHtml(program.title)+'</b><span>Mis à jour le '+new Date(program.updated_at).toLocaleDateString('fr-BE')+'</span><div class="ap-program-session-list">'+sessions.map(session => '<div class="ap-program-session"><b>'+escapeHtml(session.day_label)+' · '+escapeHtml(session.title)+'</b><span>'+escapeHtml(session.focus)+' · '+Number(session.duration_minutes||0)+' min</span><p>'+escapeHtml(session.description)+'</p></div>').join('')+'</div><p class="ap-program-guidance">'+escapeHtml(program.program_data?.recovery || '')+'</p>' +
       '<p class="ap-program-guidance">'+escapeHtml(program.program_data?.safety || '')+'</p>' +
       '<div class="ap-program-guidance"><b>Spécificités du sport</b><p>'+escapeHtml(program.program_data?.sport_guidance||'')+'</p><b>Axes travaillés</b><div class="ap-sport-goals">'+(program.program_data?.focus_areas||[]).map(x=>'<span>'+escapeHtml(x)+'</span>').join('')+'</div><b>Repères à suivre</b><div class="ap-sport-goals">'+(program.program_data?.tracking_suggestions||[]).map(x=>'<span>'+escapeHtml(x)+'</span>').join('')+'</div></div>' +
-      '<button type="button" class="ap-btn ap-primary ap-plan-program" data-program-id="'+escapeHtml(program.id)+'" data-sport="'+escapeHtml(id)+'">Planifier les 14 prochains jours</button><button type="button" class="ap-btn ap-secondary ap-generate-program" data-sport="'+escapeHtml(id)+'">Actualiser le programme</button></div>'
+      '<button type="button" class="ap-btn ap-primary ap-plan-program" data-program-id="'+escapeHtml(program.id)+'" data-sport="'+escapeHtml(id)+'">Planifier tout mon planning multisport</button><button type="button" class="ap-btn ap-secondary ap-generate-program" data-sport="'+escapeHtml(id)+'">Actualiser le programme</button></div>'
       : '<p class="ap-muted">Aucun programme actif pour ce sport.</p><button type="button" class="ap-btn ap-primary ap-generate-program" data-sport="'+escapeHtml(id)+'">Générer mon programme</button>') +
       '</article>';
   }).join('');
@@ -157,31 +157,54 @@ function renderProgramDashboard(sports,programs,plannedRows){
 }
 
 async function planNextTwoWeeks(sportId,button) {
-  const config=currentConfig, program=currentProgramsBySport.get(sportId);
-  if(!config||!program)return;
+  const config=currentConfig;
+  if(!config)return;
+  const programs=[...currentProgramsBySport.values()];
   const message=$('apProgramsMessage');
+  if(!programs.length){
+    if(message)message.textContent='Génère d’abord au moins un programme sportif.';
+    return;
+  }
+  const startDate=new Date();
+  const endDate=localDateKey(addLocalDays(startDate,13));
   let rows;
   try {
-    rows=buildPlannedSessionRows({programId:program.id,userId:config.user.id,sportId,sessions:program.program_data?.sessions||[],startDate:new Date(),days:14});
+    rows=buildMultisportPlannedSessionRows({
+      programs,userId:config.user.id,startDate,days:14,maxSessionsPerWeek:6
+    });
   } catch(error) {
-    message.textContent=error.message;
+    if(message)message.textContent=error.message;
     return;
   }
-  if(!rows.length) {
-    message.textContent='Aucune séance de ce programme ne tombe dans les 14 prochains jours.';
+  if(!rows.length){
+    if(message)message.textContent='Aucune séance ne peut être placée sur les jours disponibles.';
     return;
   }
-  button.disabled=true;button.textContent='Planification…';
-  const {error}=await config.supabase.from('planned_training_sessions').upsert(rows,{onConflict:'program_id,scheduled_for',ignoreDuplicates:true});
-  if(error) {
+  const hasPending=currentPlannedRows.some(row=>
+    row.status==='planned'&&row.scheduled_for>=localDateKey(startDate)&&row.scheduled_for<=endDate
+  );
+  if(hasPending && !window.confirm('Réorganiser les séances prévues dans les 14 prochains jours ? Les séances non terminées seront remplacées par un planning multisport sans chevauchement. Les séances terminées seront conservées.'))return;
+
+  button.disabled=true;button.textContent='Organisation du planning…';
+  if(hasPending){
+    const {error:deleteError}=await config.supabase.from('planned_training_sessions').delete()
+      .eq('user_id',config.user.id).eq('status','planned')
+      .gte('scheduled_for',localDateKey(startDate)).lte('scheduled_for',endDate);
+    if(deleteError){
+      button.disabled=false;button.textContent='Réessayer la planification';
+      if(message)message.textContent='Impossible de réorganiser les anciennes séances : '+deleteError.message;
+      return;
+    }
+  }
+  const {error}=await config.supabase.from('planned_training_sessions').insert(rows);
+  if(error){
     button.disabled=false;button.textContent='Réessayer la planification';
-    message.textContent='Impossible de planifier les séances : '+error.message;
+    if(message)message.textContent='Impossible d’enregistrer le planning multisport : '+error.message;
     return;
   }
-  message.textContent=rows.length+' occurrences ajoutées ou déjà présentes. Aucune séance terminée n’a été dupliquée.';
+  if(message)message.textContent=rows.length+' séances réparties entre tes sports : une seule par jour et au moins un jour de récupération par semaine.';
   await refreshPlannedSessions();
 }
-
 async function refreshPlannedSessions() {
   const config=currentConfig;
   if(!config)return;
