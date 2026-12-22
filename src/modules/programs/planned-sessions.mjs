@@ -43,7 +43,8 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
   if (!prepared.length) throw new TypeError('Aucun programme actif ne contient de séance planifiable.');
 
   const allowedDays = new Set((Array.isArray(availableDays)&&availableDays.length?availableDays:prepared.flatMap(item=>item.sessions.map(session=>session.day))).filter(day=>DAY_KEYS.includes(day)));
-  const blockedDateSet = new Set(Array.isArray(blockedDates)?blockedDates:[]);\n  const reservedSet = new Set((Array.isArray(reservedProgramDates)?reservedProgramDates:[]).map(item=>String(item.program_id)+'|'+String(item.scheduled_for)));\n  const weeks = new Map();
+  const blockedDateSet = new Set(Array.isArray(blockedDates)?blockedDates:[]);
+  const reservedSet = new Set((Array.isArray(reservedProgramDates)?reservedProgramDates:[]).map(item=>String(item.program_id)+'|'+String(item.scheduled_for)));\n  const weeks = new Map();
   const start = new Date(startDate.getFullYear(),startDate.getMonth(),startDate.getDate(),12);
   for(let offset=0;offset<days;offset++){
     const date=addLocalDays(start,offset);
