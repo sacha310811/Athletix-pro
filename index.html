@@ -694,8 +694,9 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
  <div class="progress-panel" id="progressPanel-overview">
   <div class="card progress-filter"><div><b>Vue d’ensemble</b><span class="small">Période analysée</span></div><select id="statsRange" aria-label="Période des statistiques" onchange="progressDays=Number(this.value);renderProgressDashboard()"><option value="7">7 derniers jours</option><option value="28" selected>28 derniers jours</option><option value="90">90 derniers jours</option></select></div>
   <div class="card"><h2>Statistiques</h2><table class="progress-data-table"><tbody>
-   <tr><th>Séances terminées</th><td id="progressSessions">0</td></tr><tr><th>Séries enregistrées</th><td id="progressSets">0</td></tr><tr><th>Jours actifs</th><td id="progressDays">0</td></tr><tr><th>Minutes de renforcement</th><td id="progressMinutes">0</td></tr><tr><th>Volume suivi (kg × reps)</th><td id="totalVolume">0</td></tr><tr><th>Exercices différents</th><td id="exerciseCount">0</td></tr>
+   <tr><th>Séances terminées</th><td id="progressSessions">0</td></tr><tr><th>Séries enregistrées</th><td id="progressSets">0</td></tr><tr><th>Jours actifs</th><td id="progressDays">0</td></tr><tr><th>Minutes d’activité</th><td id="progressMinutes">0</td></tr><tr><th>Volume suivi (kg × reps)</th><td id="totalVolume">0</td></tr><tr><th>Exercices différents</th><td id="exerciseCount">0</td></tr>
   </tbody></table></div>
+  <div class="card"><h2>Activité par sport</h2><p class="small">Toutes tes disciplines réunies sur la période choisie.</p><div id="progressSportBreakdown" class="progress-table-target"><p class="muted">Chargement de tes activités…</p></div></div>
   <div class="card progress-feature-card">
    <div class="progress-feature-head"><div><span class="eyebrow">TES MEILLEURS RÉSULTATS</span><h2>Records personnels</h2></div><button class="progress-link" onclick="progressShowPanel('records')">Tout voir ↗</button></div>
    <div id="progressHighlights" class="progress-highlight-grid"></div>
@@ -946,6 +947,7 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
 </nav>
 <script src="calendar.js?v=7.20.1-pro"></script>
 <script src="anatomy-map.js?v=7.20.1-pro"></script>
+<script src="src/modules/progress/unified-activity.js?v=1"></script>
 <script>
 const DB='athletix_pro30_data';
 let selectedMuscle='chest';
@@ -1202,6 +1204,7 @@ function coachDecisionSummary(){
 }
 function renderWeeklyCoachFocus(){
  const currentSessions=recentSessions(7),currentEntries=recentEntries(7),currentHockey=recentHockeyDays(7);
+ const unifiedWeek=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);
  const previousSessions=data.sessions.filter(s=>s.date&&daysAgo(s.date)>=7&&daysAgo(s.date)<14);
  const previousHockey=recentHockeyDays(14)-currentHockey;
  const sets=currentEntries.reduce((n,e)=>n+(Number(e.sets)||0),0);
@@ -1229,7 +1232,7 @@ function renderWeeklyCoachFocus(){
  }
  if(w&&w.sleep>0&&w.sleep<7&&r.level!=='pain')next+=' Pense aussi à protéger ton sommeil et tes temps de repos.';
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
- put('weeklyCoachSessions',currentSessions.length);put('weeklyCoachHockey',currentHockey);put('weeklyCoachSets',sets);
+ put('weeklyCoachSessions',unifiedWeek.sessions);put('weeklyCoachHockey',currentHockey);put('weeklyCoachSets',sets);
  put('weeklyCoachSummary',summary);put('weeklyCoachNext',next);
 }
 
@@ -1721,13 +1724,38 @@ function renderFourWeekProgress(){
  if(name==='evolution')drawChart();
  if(name==='records'){renderPersonalBestReperes(data.entries||[]);renderManualRecords()}
 }
+let athletixCloudActivities=[],athletixCloudActivitiesLoadedAt=0,athletixCloudActivitiesPromise=null;
+function getUnifiedAthletixActivities(){
+ const running=typeof window.getAthletixRunSessions==='function'?window.getAthletixRunSessions():[];
+ return window.AthletixUnifiedActivity.build({strengthSessions:data.sessions||[],strengthEntries:data.entries||[],runningSessions:running,hockeySessions:data.hockeyLogs||[],cloudSessions:athletixCloudActivities});
+}
+function renderUnifiedSportBreakdown(summary){
+ const target=document.getElementById('progressSportBreakdown');if(!target)return;
+ if(!summary.sports.length){target.innerHTML='<p class="muted">Aucune activité enregistrée sur cette période. Tes séances apparaîtront ici au fur et à mesure.</p>';return;}
+ const names={strength:'Musculation',running:'Course',hockey:'Hockey',football:'Football',swimming:'Natation',cycling:'Cyclisme',tennis:'Tennis',basketball:'Basketball'};
+ target.innerHTML='<table class="progress-info-table"><thead><tr><th>Sport</th><th>Séances</th><th>Minutes</th><th>Jours</th></tr></thead><tbody>'+summary.sports.map(s=>'<tr><th>'+esc(names[s.sportId]||s.sportName||s.sportId)+'</th><td>'+s.sessions+'</td><td>'+s.minutes+'</td><td>'+s.days+'</td></tr>').join('')+'</tbody></table>';
+}
+async function refreshAthletixCloudActivities(){
+ if(typeof window.loadAthletixCloudActivities!=='function')return;
+ if(Date.now()-athletixCloudActivitiesLoadedAt<60000)return;
+ if(athletixCloudActivitiesPromise)return athletixCloudActivitiesPromise;
+ athletixCloudActivitiesPromise=window.loadAthletixCloudActivities().then(rows=>{
+  athletixCloudActivities=Array.isArray(rows)?rows:[];athletixCloudActivitiesLoadedAt=Date.now();
+  renderProgressDashboard();
+  const factors=document.getElementById('coachFactors');
+  if(factors){const summary=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);factors.textContent='Sur 7 jours : '+summary.sessions+' activité(s) enregistrée(s) tous sports confondus. '+summary.sports.map(s=>(namesForSport(s.sportId))+': '+s.sessions).join(' · ');}
+ }).catch(()=>{}).finally(()=>{athletixCloudActivitiesPromise=null});
+ return athletixCloudActivitiesPromise;
+}
+function namesForSport(id){return ({strength:'musculation',running:'course',hockey:'hockey',football:'football',swimming:'natation',cycling:'cyclisme',tennis:'tennis',basketball:'basketball'})[id]||id;}
 function renderProgressDashboard(){
  const days=progressDays||28,entries=recentEntries(days),sessions=recentSessions(days);
  const sets=entries.reduce((n,e)=>n+(Number(e.sets)||0),0);
- const activeDates=new Set([...entries.map(e=>e.date),...sessions.map(s=>s.date)].filter(Boolean));
- const minutes=Math.round(sessions.reduce((n,s)=>n+(Number(s.durationSeconds)||0),0)/60);
+ const unified=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),days);
+ const activeDates=new Set(unified.rows.map(r=>r.date));
+ const minutes=unified.minutes;
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
- put('progressSessions',sessions.length);put('progressSets',sets);put('progressDays',activeDates.size);put('progressMinutes',minutes);
+ put('progressSessions',unified.sessions);put('progressSets',sets);put('progressDays',activeDates.size);put('progressMinutes',minutes);
  const volume=entries.reduce((n,e)=>n+(Number(e.sets)||0)*(Number(e.reps)||0)*(Number(e.load)||0),0);
  put('totalVolume',Math.round(volume).toLocaleString('fr-BE'));
  const groups={};entries.forEach(e=>{const name=e.exercise||'Exercice';(groups[name]||(groups[name]=[])).push(e)});
@@ -1735,9 +1763,10 @@ function renderProgressDashboard(){
  const loadEl=document.getElementById('loadSummary');
  if(loadEl){
   const hockey=recentHockeyDays(days);
-  loadEl.textContent=sessions.length+' séance(s) terminée(s), '+hockey+' jour(s) de hockey renseigné(s) et '+sets+' séries notées sur les '+days+' derniers jours. '+(readiness().level==='easy'?'Le coach recommande de garder une semaine légère.':'Le coach tient compte de cette activité et de tes sensations.');
+  loadEl.textContent=unified.sessions+' activité(s) tous sports confondus, '+hockey+' jour(s) de hockey renseigné(s) et '+sets+' séries de renforcement sur les '+days+' derniers jours. '+(readiness().level==='easy'?'Le coach recommande de garder une semaine légère.':'Le coach tient compte de cette activité et de tes sensations.');
  }
- renderFourWeekProgress();renderProgressComparison(days);renderPersonalBestReperes(data.entries||[]);renderManualRecords();
+ renderUnifiedSportBreakdown(unified);renderFourWeekProgress();renderProgressComparison(days);renderPersonalBestReperes(data.entries||[]);renderManualRecords();
+ refreshAthletixCloudActivities();
  drawChart(days,entries,sessions);drawChart(days,entries,sessions,'progressOverviewChart');
 }
 function progressSetChartRange(days){
