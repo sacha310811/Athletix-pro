@@ -7,7 +7,7 @@ const foreground = `<?xml version="1.0" encoding="utf-8"?>
     android:width="108dp" android:height="108dp"
     android:viewportWidth="512" android:viewportHeight="512">
     <group android:scaleX="0.58" android:scaleY="0.58" android:pivotX="256" android:pivotY="256">
-        <path android:fillColor="#ff3038" android:pathData="M302,64a48,48 0,1 0,0.1 0Z"/>
+        <path android:fillColor="#ff3038" android:pathData="M302,64a48,48 0 1,0 0,96a48,48 0 1,0 0,-96Z"/>
         <path android:fillColor="#ff3038" android:pathData="M302,165c-35,-20 -77,-19 -111,2 -38,23 -63,56 -94,100 48,-40 83,-55 119,-47 25,6 39,22 37,42 -2,23 -27,53 -59,86 55,-25 99,-53 117,-88 16,-31 6,-68 -9,-95Z"/>
         <path android:fillColor="#ff3038" android:pathData="M311,177c54,-15 102,-49 145,-105 -24,68 -67,116 -137,147 -3,-17 -5,-28 -8,-42Z"/>
         <path android:fillColor="#ff3038" android:pathData="M252,310c-58,28 -110,73 -174,145 77,-51 138,-85 194,-106 36,-14 66,-8 76,17 10,25 -2,62 -29,112 57,-55 91,-107 83,-150 -7,-39 -45,-61 -88,-58 -20,1 -41,8 -62,18Z"/>
