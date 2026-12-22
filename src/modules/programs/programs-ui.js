@@ -8,6 +8,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
 
 let currentConfig = null;
 let currentProgramsBySport = new Map();
+let currentPlannedRows = [];
 
 export function mountSportPrograms(config) {
   currentConfig = config;
@@ -19,7 +20,7 @@ export function mountSportPrograms(config) {
     section.className = 'hide';
     document.querySelector('main')?.append(section);
   }
-  section.innerHTML = '<div class="ap-program-head"><div class="ap-kicker">ATHLETIX PRO · PLANIFICATION</div><h1>Mes programmes</h1><p class="ap-muted">Des propositions organisées selon tes sports, tes objectifs, ton niveau et tes jours disponibles.</p></div><div id="apProgramsMessage" class="ap-program-message" role="status"></div><div id="apProgramsList"></div><div class="ap-planned-wrap"><h2>Mes prochaines séances</h2><p class="ap-muted">Les séances planifiées restent distinctes de ton historique jusqu’à ce que tu les marques comme terminées.</p><div id="apPlannedSessions"></div></div><p class="ap-program-footnote">Les programmes sont des repères adaptables, pas des obligations. Ils ne remplacent pas les entraînements de club, les conseils de ton entraîneur ni les temps de repos.</p>';
+  section.innerHTML = '<div class="ap-program-head"><div class="ap-kicker">ATHLETIX PRO · PLANIFICATION</div><h1>Mes programmes</h1><p class="ap-muted">Des propositions organisées selon tes sports, tes objectifs, ton niveau et tes jours disponibles.</p></div><div id="apProgramsMessage" class="ap-program-message" role="status"></div><div id="apProgramDashboard" class="ap-program-dashboard"></div><div id="apProgramsList"></div><div class="ap-planned-wrap"><h2>Mes prochaines séances</h2><p class="ap-muted">Les séances planifiées restent distinctes de ton historique jusqu’à ce que tu les marques comme terminées.</p><div id="apPlannedSessions"></div></div><p class="ap-program-footnote">Les programmes sont des repères adaptables, pas des obligations. Ils ne remplacent pas les entraînements de club, les conseils de ton entraîneur ni les temps de repos.</p>';
   if (!$('apProgramsMenuButton')) {
     const menu = $('mainMenu');
     const anchor = menu?.querySelector('.menu-heading:nth-of-type(2)');
@@ -92,6 +93,7 @@ async function renderSportPrograms() {
   }
   const bySport = new Map((existing || []).map(row => [row.sport_id,row]));
   currentProgramsBySport = bySport;
+  renderProgramDashboard(sports,bySport,currentPlannedRows);
   const custom = config.profile?.preferences?.customSports || [];
   list.innerHTML = sports.map(row => {
     const id = row.sport_id;
@@ -114,6 +116,37 @@ async function renderSportPrograms() {
   await refreshPlannedSessions();
 }
 
+
+function renderProgramDashboard(sports,programs,plannedRows){
+ const target=$('apProgramDashboard');if(!target)return;
+ const today=localDateKey(new Date()),nextWeek=localDateKey(addLocalDays(new Date(),7));
+ const rows=(plannedRows||[]).filter(row=>row.status!=='cancelled');
+ const upcoming=rows.filter(row=>row.status==='planned'&&row.scheduled_for>=today).sort((a,b)=>a.scheduled_for.localeCompare(b.scheduled_for));
+ const completed=rows.filter(row=>row.status==='completed').length;
+ const activePrograms=(programs instanceof Map?programs.size:0);
+ const next=upcoming.slice(0,3);
+ const sportCards=(sports||[]).map(row=>{
+  const id=row.sport_id,program=programs instanceof Map?programs.get(id):null;
+  const name=currentConfig?.sportNames?.[id]||id;
+  const sportRows=rows.filter(item=>item.sport_id===id);
+  const done=sportRows.filter(item=>item.status==='completed').length;
+  const pending=sportRows.filter(item=>item.status==='planned'&&item.scheduled_for>=today).length;
+  const state=program?'Programme actif':'À créer';
+  return '<button type="button" class="ap-dashboard-sport" data-target-sport="'+escapeHtml(id)+'"><span><b>'+escapeHtml(name)+'</b><small>'+state+'</small></span><span class="ap-dashboard-sport-count">'+pending+' à venir · '+done+' terminée(s)</span><span class="ap-dashboard-arrow">›</span></button>';
+ }).join('');
+ const nextMarkup=next.length?next.map(row=>{
+  const date=new Date(row.scheduled_for+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'});
+  const name=currentConfig?.sportNames?.[row.sport_id]||row.sport_id;
+  return '<div class="ap-dashboard-next"><span class="ap-dashboard-date">'+escapeHtml(date)+'</span><span><b>'+escapeHtml(name)+' · '+escapeHtml(row.title)+'</b><small>'+Number(row.duration_minutes||0)+' min · '+escapeHtml(row.focus||'')+'</small></span></div>';
+ }).join(''):'<p class="ap-muted">Aucune séance à venir. Tu peux planifier les 14 prochains jours depuis un programme.</p>';
+ target.innerHTML='<div class="ap-dashboard-top"><div><div class="ap-kicker">VUE D’ENSEMBLE</div><h2>Mon tableau de bord</h2><p class="ap-muted">Tous tes sports, tes programmes et tes prochaines séances au même endroit.</p></div></div><div class="ap-dashboard-stats"><div><b>'+activePrograms+'/'+(sports||[]).length+'</b><small>Programmes actifs</small></div><div><b>'+upcoming.length+'</b><small>Séances à venir</small></div><div><b>'+completed+'</b><small>Séances terminées</small></div></div><div class="ap-dashboard-section"><h3>Par sport</h3><div class="ap-dashboard-sports">'+(sportCards||'<p class="ap-muted">Aucun sport configuré.</p>')+'</div></div><div class="ap-dashboard-section"><h3>Prochaines séances</h3><div class="ap-dashboard-next-list">'+nextMarkup+'</div></div><p class="ap-dashboard-foot">Les compteurs reflètent les séances visibles dans la période chargée. Les sports restent suivis séparément.</p>';
+ target.querySelectorAll('[data-target-sport]').forEach(button=>button.addEventListener('click',()=>{
+  const card=document.querySelector('[data-sport-card="'+CSS.escape(button.dataset.targetSport)+'"]');
+  card?.scrollIntoView({behavior:'smooth',block:'start'});
+  card?.classList.add('ap-program-card-focus');
+  window.setTimeout(()=>card?.classList.remove('ap-program-card-focus'),1300);
+ }));
+}
 
 async function planNextTwoWeeks(sportId,button) {
   const config=currentConfig, program=currentProgramsBySport.get(sportId);
@@ -158,7 +191,9 @@ async function refreshPlannedSessions() {
     if($('apCloudCalendarList'))$('apCloudCalendarList').innerHTML=fallback;
     return;
   }
-  renderPlannedSessions(data||[]);
+  currentPlannedRows = data || [];
+  renderPlannedSessions(currentPlannedRows);
+  renderProgramDashboard(config.sports||[],currentProgramsBySport,currentPlannedRows);
 }
 
 function renderPlannedSessions(rows) {
@@ -286,6 +321,18 @@ export function programUiStyles() {
   const style = document.createElement('style');
   style.id = 'athProProgramStyles';
   style.textContent = `
+    .ap-program-dashboard{background:#111113;border:1px solid #35353b;border-radius:18px;padding:15px;margin:12px 0 18px}
+    .ap-dashboard-top h2{font-size:20px;margin:5px 0}.ap-dashboard-top p{font-size:11px;margin:0 0 12px}
+    .ap-dashboard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+    .ap-dashboard-stats>div{background:#1b1b1f;border:1px solid #303036;border-radius:12px;padding:11px 8px;min-width:0}
+    .ap-dashboard-stats b{display:block;color:#ff666d;font-size:21px}.ap-dashboard-stats small{display:block;color:#aaa;font-size:9px;line-height:1.35;margin-top:3px}
+    .ap-dashboard-section{margin-top:15px}.ap-dashboard-section h3{font-size:13px;margin:0 0 8px}
+    .ap-dashboard-sports{display:grid;gap:6px}.ap-dashboard-sport{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#1a1a1e;border:1px solid #303036;border-radius:11px;padding:10px;color:#f3f3f4}
+    .ap-dashboard-sport>span:first-child{display:grid;gap:3px;flex:1;min-width:0}.ap-dashboard-sport b{font-size:11px}.ap-dashboard-sport small{font-size:9px;color:#999}.ap-dashboard-sport-count{font-size:9px;color:#b8b8c0;text-align:right}.ap-dashboard-arrow{font-size:20px;color:#ff555c}
+    .ap-dashboard-next-list{display:grid;gap:7px}.ap-dashboard-next{display:flex;gap:10px;align-items:flex-start;padding:9px;background:#1a1a1e;border-radius:10px}
+    .ap-dashboard-date{flex:0 0 65px;color:#ff9da1;font-size:10px;text-transform:capitalize}.ap-dashboard-next>span:last-child{display:grid;gap:3px;min-width:0}.ap-dashboard-next b{font-size:10px}.ap-dashboard-next small{font-size:9px;color:#999;line-height:1.4}
+    .ap-dashboard-foot{font-size:9px;color:#777;margin:12px 0 0}.ap-program-card-focus{border-color:#ff555c!important;box-shadow:0 0 0 2px #ff303833}
+    @media(max-width:420px){.ap-dashboard-stats b{font-size:18px}.ap-dashboard-sport-count{max-width:110px}}
     .ap-program-head{margin:8px 0 18px}.ap-program-message{min-height:18px;color:#ff9da1;font-size:12px;margin:8px 0}
     .ap-program-card{background:#151518;border:1px solid #333338;border-radius:17px;padding:16px;margin:12px 0}
     .ap-program-card h2{margin:4px 0;font-size:19px}.ap-program-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
