@@ -50,9 +50,9 @@ function injectStyles() {
   .ap-progress{height:6px;border-radius:9px;background:#29292f;margin:20px 0;overflow:hidden}.ap-progress span{display:block;height:100%;background:linear-gradient(90deg,#ff3038,#ff777d);transition:width .2s}
   .ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 18px}
   .ap-option{display:flex;align-items:center;gap:9px;border:1px solid #45454d;background:#111114;border-radius:12px;padding:12px;min-height:48px;color:#f5f5f6;font-size:13px}
-  .ap-option:has(input:checked){border-color:#54c9c6;background:#301317}.ap-option input{accent-color:#ff555c;width:17px;height:17px;flex:0 0 17px}
+  .ap-option:has(input:checked){border-color:#54c9c6;background:#301317}.ap-option input{accent-color:#ff3038;width:17px;height:17px;flex:0 0 17px}
   .ap-field{display:block;margin:15px 0 6px;font-size:12px;font-weight:700;color:#e4e4e7}.ap-input,.ap-select,.ap-text{width:100%;padding:12px 13px;border:1px solid #45454d;border-radius:11px;background:#09090b;color:#fff;font:inherit}
-  .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#ff3038,#ff777d);color:#ffffff}.ap-secondary{background:#29292f;color:#e8f1ff;border:1px solid #3b506d}.ap-danger{background:#301317;color:#ffdce1;border:1px solid #713039}
+  .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#ff3038,#ff777d);color:#ffffff}.ap-secondary{background:#29292f;color:#f5f5f6;border:1px solid #45454d}.ap-danger{background:#301317;color:#ffdce1;border:1px solid #713039}
   .ap-section{border-top:1px solid #333338;padding-top:18px;margin-top:18px}.ap-alert{display:none;background:#301317;border:1px solid #713039;border-radius:11px;padding:11px;margin:12px 0;color:#ffe5e7;font-size:13px}.ap-alert.show{display:block}
   .ap-pill{display:inline-flex;padding:5px 9px;border-radius:20px;background:#301317;color:#ffb5b8;font-size:11px;margin:3px}
   body.ap-lock{overflow:hidden}
@@ -90,9 +90,8 @@ function buildQuestionnaire(existing = {}) {
     </section>
     <section data-step="1" hidden><h2>2. Ton profil sportif</h2>
      <label class="ap-field" for="apPrimary">Sport principal</label><select class="ap-select" id="apPrimary" required></select>
-     <label class="ap-field" for="apPosition">Poste ou spécialité (facultatif)</label><input class="ap-input" id="apPosition" maxlength="50" placeholder="Ex. défenseur, gardien, 10 km…">
-     <label class="ap-field" for="apExperience">Ton expérience</label><select class="ap-select" id="apExperience"><option value="beginner">Débutant</option><option value="intermediate">Intermédiaire</option><option value="advanced">Avancé</option><option value="returning">Reprise</option></select>
-     <label class="ap-field">Tes objectifs</label><div class="ap-grid">${checkboxGroup(goalOptions,'goals',prefs.goals || [])}</div>
+     <p class="ap-muted">Chaque sport possède son propre profil, ses objectifs et son niveau. Tu peux donc suivre plusieurs disciplines sans mélanger leurs informations.</p>
+     <div id="apSportDetails"></div>
     </section>
     <section data-step="2" hidden><h2>3. Ton organisation</h2><label class="ap-field">Quels jours es-tu généralement disponible ?</label><div class="ap-grid">${checkboxGroup(dayOptions,'days',prefs.weeklyAvailability || [])}</div>
      <label class="ap-field" for="apDuration">Durée habituelle souhaitée</label><select class="ap-select" id="apDuration"><option value="30">Environ 30 minutes</option><option value="45" selected>Environ 45 minutes</option><option value="60">Environ 1 heure</option><option value="75">75 minutes ou plus</option><option value="flexible">Variable</option></select>
@@ -106,6 +105,11 @@ function buildQuestionnaire(existing = {}) {
   </div></div>`);
   let step = 0, customSports = [...(prefs.customSports || [])];
   const sections = [...root.querySelectorAll('[data-step]')];
+  const sportDetails = Object.fromEntries(oldSports.map(x => [x.sport_id, {
+    position: x.position || '',
+    experience: x.experience_level || 'beginner',
+    goals: Array.isArray(x.goals) ? x.goals : (prefs.goals || [])
+  }]));
   const updatePrimary = () => {
     const ids = selectedValues(root,'sports');
     const select = $('apPrimary');
@@ -113,22 +117,49 @@ function buildQuestionnaire(existing = {}) {
     select.innerHTML = ids.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(allSports.find(x=>x[0]===id)?.[1] || customSports.find(x=>x.id===id)?.name || id)}</option>`).join('');
     if (ids.includes(old)) select.value = old;
     if (ids.length && !select.value) select.value = ids[0];
-    const sport = select.value;
-    const label = $('apPosition')?.previousElementSibling;
     const hints = {
-      hockey: ['Poste sur le terrain', 'Ex. défenseur, milieu, attaquant, gardien'],
-      running: ['Distance ou spécialité', 'Ex. 5 km, 10 km, trail, sprint'],
-      strength: ['Spécialité en renforcement', 'Ex. force générale, préparation physique'],
-      football: ['Poste sur le terrain', 'Ex. défenseur, milieu, attaquant, gardien'],
-      swimming: ['Nage ou distance', 'Ex. nage libre, dos, 100 m, 400 m'],
-      cycling: ['Discipline cycliste', 'Ex. route, VTT, piste, gravel'],
-      tennis: ['Discipline ou rôle', 'Ex. simple, double'],
-      basketball: ['Poste sur le terrain', 'Ex. meneur, arrière, ailier, pivot']
+      hockey: 'Poste : défenseur, milieu, attaquant, gardien…',
+      running: 'Distance ou discipline : 5 km, 10 km, trail, sprint…',
+      strength: 'Spécialité : force, hypertrophie, préparation physique…',
+      football: 'Poste : défenseur, milieu, attaquant, gardien…',
+      swimming: 'Nage ou distance : libre, dos, 100 m, 400 m…',
+      cycling: 'Discipline : route, VTT, piste, gravel…',
+      tennis: 'Pratique : simple, double…',
+      basketball: 'Poste : meneur, arrière, ailier, pivot…'
     };
-    const hint = hints[sport] || ['Spécialité dans ce sport', 'Précise ton poste ou ta discipline'];
-    if (label) label.textContent = hint[0] + ' (facultatif)';
-    const field = $('apPosition');
-    if (field) field.placeholder = hint[1];
+    ids.forEach(id => {
+      if (!sportDetails[id]) sportDetails[id] = {position:'',experience:'beginner',goals:[]};
+    });
+    const details = $('apSportDetails');
+    if (details) details.innerHTML = ids.map(id => {
+      const sport = allSports.find(x=>x[0]===id)?.[1] || customSports.find(x=>x.id===id)?.name || id;
+      const d = sportDetails[id];
+      const key = escapeHtml(id);
+      return `<div class="ap-section" data-sport-card="${key}">
+        <h3>${escapeHtml(sport)}</h3>
+        <label class="ap-field" for="apPosition-${key}">${escapeHtml(hints[id] || 'Poste ou spécialité dans ce sport')}</label>
+        <input class="ap-input" id="apPosition-${key}" data-sport-position="${key}" maxlength="50" value="${escapeHtml(d.position)}" placeholder="Facultatif">
+        <label class="ap-field" for="apExperience-${key}">Ton expérience en ${escapeHtml(sport.toLowerCase())}</label>
+        <select class="ap-select" id="apExperience-${key}" data-sport-experience="${key}">
+          <option value="beginner" ${d.experience==='beginner'?'selected':''}>Débutant</option>
+          <option value="intermediate" ${d.experience==='intermediate'?'selected':''}>Intermédiaire</option>
+          <option value="advanced" ${d.experience==='advanced'?'selected':''}>Avancé</option>
+          <option value="returning" ${d.experience==='returning'?'selected':''}>Reprise</option>
+        </select>
+        <label class="ap-field">Objectifs pour ${escapeHtml(sport.toLowerCase())}</label>
+        <div class="ap-grid">${checkboxGroup(goalOptions,'goals-'+key,d.goals)}</div>
+      </div>`;
+    }).join('');
+    if (details) {
+      details.querySelectorAll('[data-sport-position]').forEach(el => el.addEventListener('input', () => { sportDetails[el.dataset.sportPosition].position = el.value; }));
+      details.querySelectorAll('[data-sport-experience]').forEach(el => el.addEventListener('change', () => { sportDetails[el.dataset.sportExperience].experience = el.value; }));
+      details.querySelectorAll('[data-sport-card]').forEach(card => {
+        const id = card.dataset.sportCard;
+        card.querySelectorAll('input[name="goals-'+id+'"]').forEach(el => el.addEventListener('change', () => {
+          sportDetails[id].goals = selectedValues(card,'goals-'+id);
+        }));
+      });
+    }
   };
   const renderCustom = () => {
     const box = $('apCustomList'); if (box) box.innerHTML = customSports.map(x=>`<span class="ap-pill">${escapeHtml(x.name)}</span>`).join('');
@@ -165,10 +196,11 @@ function buildQuestionnaire(existing = {}) {
   root.querySelector('#apOnboardingForm').addEventListener('submit',async e=>{
     e.preventDefault(); if(busy)return; busy=true; $('apSave').disabled=true; $('apSave').textContent='Enregistrement…';
     try {
-      const ids=selectedValues(root,'sports'), primary=$('apPrimary').value, goals=selectedValues(root,'goals'), days=selectedValues(root,'days'), equipment=selectedValues(root,'equipment');
+      const ids=selectedValues(root,'sports'), primary=$('apPrimary').value, days=selectedValues(root,'days'), equipment=selectedValues(root,'equipment');
+      const goals = [...new Set(ids.flatMap(id => sportDetails[id]?.goals || []))];
       const displayName=$('apDisplayName').value.trim();
       if(!displayName) throw new Error('Entre un nom affiché.');
-      const selected=ids.map(id=>({sport_id:id,is_primary:id===primary,discipline:id==='running'?'running':null,position:$('apPosition').value.trim()||null,experience_level:$('apExperience').value,goals,equipment,availability:{days}}));
+      const selected=ids.map(id=>({sport_id:id,is_primary:id===primary,discipline:id==='running'?'running':null,position:sportDetails[id]?.position.trim()||null,experience_level:sportDetails[id]?.experience||'beginner',goals:sportDetails[id]?.goals||[],equipment,availability:{days}}));
       const {error:profileError}=await supabase.from('profiles').upsert({user_id:user.id,display_name:displayName,onboarding_completed:true,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}}, {onConflict:'user_id'});
       if(profileError) throw profileError;
       const {error:deleteError}=await supabase.from('user_sports').delete().eq('user_id',user.id);
