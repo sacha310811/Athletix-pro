@@ -1,22 +1,36 @@
-import { mkdir, copyFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { mkdir, cp, copyFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 const root = process.cwd();
 const out = join(root, 'www');
-const files = [
+
+await mkdir(out, { recursive: true });
+
+// Every page and script needed after login must exist inside the native WebView.
+// In particular, auth.html imports auth.js, and both auth.js and onboarding.js
+// import local modules from src/.
+const rootFiles = [
   'index.html',
+  'auth.html',
+  'auth.js',
   'calendar.js',
+  'anatomy-map.js',
   'run.js',
   'exercise-library.json',
   'manifest.webmanifest',
   'athletix-37.svg',
-  'athletix-app-38.svg'
+  'athletix-app-38.svg',
+  'sw.js'
 ];
 
-await mkdir(out, { recursive: true });
-for (const file of files) {
-  const destination = join(out, file);
-  await mkdir(dirname(destination), { recursive: true });
-  await copyFile(join(root, file), destination);
+for (const file of rootFiles) {
+  await copyFile(join(root, file), join(out, file));
 }
-console.log(`ATHLETIX web files copied to ${out}`);
+
+// Preserve the complete ES module tree and its relative import paths.
+await cp(join(root, 'src'), join(out, 'src'), {
+  recursive: true,
+  force: true
+});
+
+console.log(`ATHLETIX PRO web assets copied to ${out}`);

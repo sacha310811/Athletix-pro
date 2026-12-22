@@ -1,4 +1,4 @@
-name: ATHLETIX 5.2 validation and Android build
+name: ATHLETIX PRO validation and Android preparation
 
 on:
   push:
@@ -37,8 +37,19 @@ jobs:
       - name: Install Capacitor dependencies
         run: npm install
 
-      - name: Prepare web assets
+      - name: Prepare complete web app for Android
         run: npm run prepare:web
+
+      - name: Verify native web bundle contains login and app modules
+        run: |
+          test -f www/index.html
+          test -f www/auth.html
+          test -f www/auth.js
+          test -f www/src/modules/profile/onboarding.js
+          test -f www/src/modules/auth/registration-policy.mjs
+          test -f www/src/modules/programs/programs-ui.js
+          test -f www/anatomy-map.js
+          test -f www/sw.js
 
       - name: Add Android platform
         run: npx cap add android
@@ -46,14 +57,26 @@ jobs:
       - name: Sync Capacitor plugins and assets
         run: npx cap sync android
 
-      - name: Build Android debug APK
+      - name: Build Android debug APK for device testing
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Upload Android APK
+      - name: Build unsigned Android App Bundle for Play preparation
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ATHLETIX-5.2-android-debug
+          name: ATHLETIX-PRO-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unsigned Android App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATHLETIX-PRO-android-release-aab-unsigned
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
