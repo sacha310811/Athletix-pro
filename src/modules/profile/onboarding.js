@@ -121,8 +121,6 @@ async function loadGenericSportHistory(sportId) {
 function applySportConfiguration(sportRows, primarySportId) {
   const rows = sportRows || [];
   sports = rows;
-  programUiStyles();
-  mountSportPrograms({supabase,user,sports:rows,profile,sportNames,dayOptions});
   const ids = new Set(rows.map(x => x.sport_id));
   const strength = ids.has('strength');
   const running = ids.has('running');
@@ -134,6 +132,8 @@ function applySportConfiguration(sportRows, primarySportId) {
     if (button) button.style.display = visible ? '' : 'none';
   });
   renderSportDashboard(rows, primarySportId);
+  programUiStyles();
+  mountSportPrograms({supabase,user,sports:rows,profile,sportNames,dayOptions});
   const primary = primarySportId || rows.find(x => x.is_primary)?.sport_id || rows[0]?.sport_id;
   if (primary === 'running' && running) window.selectAthletixMode?.('running');
   else if (primary === 'hockey' && hockey) { window.toggleMainMenu?.(false); window.go?.('hockey'); }
