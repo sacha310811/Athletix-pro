@@ -9,7 +9,7 @@ const required = [
   'index.html', 'run.js', 'sw.js', 'calendar.js', 'auth.html', 'auth.js',
   'manifest.webmanifest', 'exercise-library.json',
   'anatomy-map.js', 'athletix-37.svg', 'athletix-app-38.svg',
-  'scripts/prepare-web.mjs', 'capacitor.config.ts', 'src/modules/profile/sport-profile.mjs', 'scripts/validate-profile.mjs', 'src/modules/auth/registration-policy.mjs', 'scripts/validate-registration.mjs'
+  'scripts/prepare-web.mjs', 'capacitor.config.ts', 'src/modules/profile/sport-profile.mjs', 'src/modules/profile/onboarding.js', 'scripts/validate-profile.mjs', 'src/modules/auth/registration-policy.mjs', 'scripts/validate-registration.mjs'
 ];
 for (const file of required) {
   try { await access(join(root, file)); }
@@ -84,6 +84,18 @@ try {
   if (authCheck.status !== 0) throw new Error('Syntaxe invalide dans auth.js :\\n' + authCheck.stderr);
 } finally {
   await rm(authTempDir, { recursive: true, force: true });
+}
+
+
+const onboardingSource = await readFile(join(root, 'src/modules/profile/onboarding.js'), 'utf8');
+const onboardingTempDir = await mkdtemp(join(tmpdir(), 'athletix-pro-onboarding-check-'));
+try {
+  const onboardingTemp = join(onboardingTempDir, 'onboarding.mjs');
+  await writeFile(onboardingTemp, onboardingSource);
+  const onboardingCheck = spawnSync(process.execPath, ['--check', onboardingTemp], { encoding: 'utf8' });
+  if (onboardingCheck.status !== 0) throw new Error('Syntaxe invalide dans onboarding.js :\\n' + onboardingCheck.stderr);
+} finally {
+  await rm(onboardingTempDir, { recursive: true, force: true });
 }
 
 const manifest = JSON.parse(await readFile(join(root, 'manifest.webmanifest'), 'utf8'));
