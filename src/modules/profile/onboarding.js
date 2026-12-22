@@ -10,6 +10,17 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sportNames = Object.freeze(Object.fromEntries(BUILT_IN_SPORTS.map(sport => [sport.id, sport.name])));
+window.loadAthletixCloudActivities = async function(){
+  const {data:{user:current},error:authError}=await supabase.auth.getUser();
+  if(authError||!current)return [];
+  const {data:rows,error}=await supabase.from('training_sessions')
+    .select('id,user_id,sport_id,session_type,title,started_at,duration_seconds,session_data')
+    .eq('user_id',current.id)
+    .order('started_at',{ascending:false})
+    .limit(500);
+  if(error)throw error;
+  return (rows||[]).filter(row=>!['strength','running','hockey'].includes(row.sport_id));
+};
 const activityTypes = Object.freeze(Object.fromEntries(BUILT_IN_SPORTS.map(sport => [sport.id, sport.activityTypes])));
 
 const SPORT_METRICS = {
