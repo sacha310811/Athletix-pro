@@ -100,6 +100,7 @@ async function loadGenericSportHistory(sportId) {
 }
 function applySportConfiguration(sportRows, primarySportId) {
   const rows = sportRows || [];
+  sports = rows;
   const ids = new Set(rows.map(x => x.sport_id));
   const strength = ids.has('strength');
   const running = ids.has('running');
