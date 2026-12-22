@@ -47,7 +47,9 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
     const configured = sportAvailableDays?.[program.sport_id];
     const daysForSport = Array.isArray(configured) && configured.length
       ? configured.filter(day=>DAY_KEYS.includes(day))
-      : sessions.map(session=>session.day);
+      : (Array.isArray(availableDays) && availableDays.length
+        ? availableDays.filter(day=>DAY_KEYS.includes(day))
+        : sessions.map(session=>session.day));
     return [program.sport_id,new Set(daysForSport)];
   }));
   const blockedDateSet = new Set(Array.isArray(blockedDates)?blockedDates:[]);
