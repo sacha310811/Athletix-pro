@@ -215,7 +215,11 @@ window.openAthletixSession = function() {
   const sportId = window.athletixCurrentSportId || window.athletixSelectedSportId || 'strength';
   if (sportId === 'strength') { window.go?.('workout'); return; }
   if (sportId === 'running') { window.go?.('running'); window.runShowTab?.('record'); return; }
-  if (sportId === 'hockey') { window.go?.('hockey'); return; }
+  if (sportId === 'hockey') {
+    window.go?.('hockey');
+    $('hockeyCategory')?.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
   openGenericSport(sportId);
 };
 function injectStyles() {
