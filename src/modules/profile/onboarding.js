@@ -241,13 +241,21 @@ function buildQuestionnaire(existing = {}) {
       const goals = [...new Set(ids.flatMap(id => sportDetails[id]?.goals || []))];
       const displayName=$('apDisplayName').value.trim();
       if(!displayName) throw new Error('Entre un nom affiché.');
-      const selected=ids.map(id=>({sport_id:id,is_primary:id===primary,discipline:id==='running'?'running':null,position:sportDetails[id]?.position.trim()||null,experience_level:sportDetails[id]?.experience||'beginner',goals:sportDetails[id]?.goals||[],equipment,availability:{days}}));
-      const {error:profileError}=await supabase.from('profiles').upsert({user_id:user.id,display_name:displayName,onboarding_completed:true,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}}, {onConflict:'user_id'});
+      if (!user?.id) throw new Error('Ta session a expiré. Reconnecte-toi puis réessaie.');
+      if (!ids.length || !ids.includes(primary)) throw new Error('Sélectionne au moins un sport et vérifie ton sport principal.');
+      const selected=ids.map(id=>({user_id:user.id,sport_id:id,is_primary:id===primary,discipline:id==='running'?'running':null,position:sportDetails[id]?.position.trim()||null,experience_level:sportDetails[id]?.experience||'beginner',goals:sportDetails[id]?.goals||[],equipment,availability:{days}}));
+      const {error:profileError}=await supabase.from('profiles').upsert({user_id:user.id,display_name:displayName,onboarding_completed:false,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}}, {onConflict:'user_id'});
       if(profileError) throw profileError;
-      const {error:deleteError}=await supabase.from('user_sports').delete().eq('user_id',user.id);
-      if(deleteError) throw deleteError;
-      const {error:sportError}=await supabase.from('user_sports').insert(selected);
+      // user_id is required by the INSERT RLS policy: auth.uid() must own every row.
+      // Upsert first, then remove only sports that were deselected; this avoids wiping
+      // the complete sport profile before a potentially failing insert.
+      const {error:sportError}=await supabase.from('user_sports').upsert(selected,{onConflict:'user_id,sport_id'});
       if(sportError) throw sportError;
+      const keepList='('+ids.map(id=>'"'+id.replace(/"/g,'')+'"').join(',')+')';
+      const {error:deleteError}=await supabase.from('user_sports').delete().eq('user_id',user.id).not('sport_id','in',keepList);
+      if(deleteError) throw deleteError;
+      const {error:completeError}=await supabase.from('profiles').update({onboarding_completed:true}).eq('user_id',user.id);
+      if(completeError) throw completeError;
       await supabase.auth.updateUser({data:{display_name:displayName}});
       profile={onboarding_completed:true,display_name:displayName,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}};
       closeOverlay(root); addSettingsEntry(); setWelcomeName(displayName); applySportConfiguration(selected, primary);
