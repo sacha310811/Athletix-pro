@@ -45,6 +45,18 @@ const TEMPLATES = {
   ]
 };
 
+
+const SPORT_GUIDANCE = {
+ hockey:{focusAreas:['Contrôle et conduite','Passes et réception','Déplacements et placement','Lecture du jeu'],tracking:['Type de séance','Poste joué','Distance facultative'],guidance:'Alterner technique individuelle, compréhension du jeu et récupération. Les entraînements de club et les matchs comptent déjà dans la charge de la semaine.'},
+ football:{focusAreas:['Contrôle et passes','Conduite de balle','Déplacements et placement','Jeu collectif'],tracking:['Type de séance','Poste joué','Distance facultative'],guidance:'Répartir les séances entre maîtrise du ballon, jeu collectif et déplacements. Adapter le planning aux entraînements et matchs du club.'},
+ running:{focusAreas:['Endurance confortable','Aisance de course','Régularité','Récupération'],tracking:['Type de sortie','Durée','Distance si connue'],guidance:'Augmenter progressivement la durée, conserver des sorties faciles et prévoir des jours sans course.'},
+ swimming:{focusAreas:['Technique de nage','Respiration et coordination','Endurance dans l’eau','Variété des nages'],tracking:['Distance nagée','Nage principale','Durée'],guidance:'La qualité du geste et la sécurité en bassin passent avant le volume. Nager dans un lieu surveillé et respecter les consignes.'},
+ cycling:{focusAreas:['Maîtrise du vélo','Pédalage régulier','Endurance confortable','Lecture du parcours'],tracking:['Distance','Type de terrain','Durée'],guidance:'Choisir un itinéraire adapté, porter un casque, respecter le code de la route et ajuster la sortie aux conditions.'},
+ tennis:{focusAreas:['Régularité des frappes','Service et retour','Déplacements','Choix tactiques'],tracking:['Simple ou double','Type de séance','Sets joués si match'],guidance:'Équilibrer technique, déplacements et jeu. Garder des temps de pause et un objectif simple.'},
+ basketball:{focusAreas:['Dribble et contrôle','Passes et vision du jeu','Tirs','Défense et déplacements'],tracking:['Poste joué','Travail principal','Type de séance'],guidance:'Alterner fondamentaux individuels, coopération et situations de jeu. Adapter les répétitions à la maîtrise du geste.'},
+ strength:{focusAreas:['Technique des mouvements','Stabilité et coordination','Mobilité','Récupération'],tracking:['Exercices réalisés','Séries maîtrisées','Confort du mouvement'],guidance:'Privilégier la technique, les charges adaptées et la supervision d’un entraîneur ou adulte qualifié. Pas de tests maximaux ni de séries à l’échec.'}
+};
+
 const LEVEL_LABELS = {
   beginner: 'Débutant', intermediate: 'Intermédiaire',
   advanced: 'Avancé', returning: 'Reprise'
@@ -66,7 +78,9 @@ export function buildSportProgram({ sport, sportLabel, goals = [], level = 'begi
   const count = Math.min(ordered.length, templates.length, maxSessions);
   const selectedDays = count === 1 ? [ordered[0]] :
     Array.from({length:count}, (_,i) => ordered[Math.round(i*(ordered.length-1)/(count-1))]);
-  const goal = (goals || []).map(x => String(x).trim()).filter(Boolean).slice(0,5).join(', ') || 'Progression générale';
+  const goalList=(goals||[]).map(x=>String(x).trim()).filter(Boolean).slice(0,5);
+  const goal=goalList.join(', ')||'Progression générale';
+  const sportGuidance=SPORT_GUIDANCE[sportId]||{focusAreas:['Découverte de la discipline','Technique de base','Coordination','Récupération'],tracking:['Type de séance','Durée','Notes personnelles'],guidance:'Commencer par des séances simples et progressives. Ajuster le contenu avec un entraîneur connaissant la discipline.'};
   const sessions = selectedDays.map((day,index) => {
     const [title,focus,description,duration] = templates[index];
     const label = DAYS.find(([key]) => key === day)?.[1] || day;
@@ -88,6 +102,10 @@ export function buildSportProgram({ sport, sportLabel, goals = [], level = 'begi
       level_label: LEVEL_LABELS[validLevel],
       generated_at: new Date().toISOString(),
       sessions,
+      focus_areas:sportGuidance.focusAreas,
+      tracking_suggestions:sportGuidance.tracking,
+      sport_guidance:sportGuidance.guidance,
+      selected_goals:goalList,
       recovery: 'Les jours libres restent des jours de repos ou de récupération douce. Une séance prévue peut être déplacée ou annulée si la fatigue, une gêne ou les autres entraînements le justifient.',
       safety: sportId === 'strength'
         ? 'Privilégier la technique et les mouvements maîtrisés. Pas de charge maximale ni d’entraînement à l’échec. Demander l’avis d’un adulte ou d’un entraîneur qualifié.'
