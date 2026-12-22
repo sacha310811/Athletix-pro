@@ -1996,9 +1996,24 @@ athletixInstallButton?.addEventListener('click',async()=>{
  athletixInstallButton.classList.remove('show');
 });
 if('serviceWorker'in navigator){
- let athletixRefreshing=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(athletixRefreshing)return;athletixRefreshing=true;window.location.reload()});
- window.addEventListener('load',async()=>{try{athletixSWRegistration=await navigator.serviceWorker.register('./sw.js?v=pro-1.0.1',{updateViaCache:'none'});await athletixSWRegistration.update();checkSessionReminders()}catch(error){console.warn('Mise à jour ATHLETIX indisponible',error)}});
+ window.addEventListener('load',async()=>{
+  try{
+   if(location.hostname.endsWith('.vercel.app')){
+    // Sur l'aperçu Vercel, désactiver le cache PWA pour éviter qu'une ancienne
+    // version locale remplace l'interface PRO fraîchement chargée.
+    const registrations=await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map(registration=>registration.unregister()));
+    if('caches'in window){
+     const cacheNames=await caches.keys();
+     await Promise.all(cacheNames.filter(name=>name.startsWith('athletix-pro-')).map(name=>caches.delete(name)));
+    }
+   }else{
+    athletixSWRegistration=await navigator.serviceWorker.register('./sw.js?v=pro-1.0.1',{updateViaCache:'none'});
+    await athletixSWRegistration.update();
+   }
+   checkSessionReminders();
+  }catch(error){console.warn('Mise à jour ATHLETIX indisponible',error)}
+ });
 }
 
 const athCoachTips=[
