@@ -84,6 +84,9 @@ function renderSportDashboard(sportRows, primarySportId) {
   panel.querySelectorAll('[data-open-generic]').forEach(button => button.addEventListener('click', () => openGenericSport(button.dataset.openGeneric)));
 }
 function openGenericSport(sportId) {
+  window.toggleMainMenu?.(false);
+  document.querySelectorAll('#mainMenu .menu-choice').forEach(button => button.classList.remove('active'));
+  document.querySelectorAll('#apOtherSportsMenu [data-sport-id]').forEach(button => button.classList.toggle('active',button.dataset.sportId===sportId));
   const row = sports.find(x => x.sport_id === sportId) || null;
   const custom = profile?.preferences?.customSports || [];
   const name = sportNames[sportId] || custom.find(x => x.id === sportId)?.name || sportId;
@@ -146,6 +149,21 @@ async function loadGenericSportHistory(sportId) {
     loadGenericSportHistory(sportId);
   }));
 }
+function renderOtherSportsMenu(rows) {
+  const host = $('apOtherSportsMenu');
+  if (!host) return;
+  const custom = profile?.preferences?.customSports || [];
+  const coreIds = new Set(['strength','running','hockey']);
+  const extras = (rows || []).filter(row => !coreIds.has(row.sport_id));
+  if (!extras.length) { host.innerHTML = ''; return; }
+  const icons = {football:'⚽',swimming:'🏊',cycling:'🚴',tennis:'🎾',basketball:'🏀'};
+  host.innerHTML = '<div class="menu-heading">AUTRES SPORTS</div>' + extras.map(row => {
+    const id = row.sport_id;
+    const label = sportNames[id] || custom.find(item => item.id === id)?.name || id;
+    return '<button type="button" class="menu-choice" data-sport-id="'+escapeHtml(id)+'"><span>'+ (icons[id] || '🏅') +'</span><span><b>'+escapeHtml(label)+'</b><small>Ouvrir mon espace sportif</small></span></button>';
+  }).join('');
+  host.querySelectorAll('[data-sport-id]').forEach(button => button.addEventListener('click', () => openGenericSport(button.dataset.sportId)));
+}
 function applySportConfiguration(sportRows, primarySportId) {
   const rows = sportRows || [];
   sports = rows;
@@ -159,14 +177,20 @@ function applySportConfiguration(sportRows, primarySportId) {
     const button = $(id);
     if (button) button.style.display = visible ? '' : 'none';
   });
+  renderOtherSportsMenu(rows);
   renderSportDashboard(rows, primarySportId);
   programUiStyles();
   mountSportPrograms({supabase,user,sports:rows,profile,sportNames,dayOptions});
   const primary = primarySportId || rows.find(x => x.is_primary)?.sport_id || rows[0]?.sport_id;
-  if (primary === 'running' && running) window.selectAthletixMode?.('running');
-  else if (primary === 'hockey' && hockey) { window.toggleMainMenu?.(false); window.go?.('hockey'); }
-  else if (primary && !strength) openGenericSport(primary);
-  else window.go?.('home');
+  document.querySelectorAll('#mainMenu .menu-choice').forEach(button => button.classList.remove('active'));
+  if (primary === 'running') $('menuRunning')?.classList.add('active');
+  else if (primary === 'hockey') $('menuHockey')?.classList.add('active');
+  else if (primary && !['strength','running','hockey'].includes(primary)) {
+    document.querySelector('#apOtherSportsMenu [data-sport-id="'+CSS.escape(primary)+'"]')?.classList.add('active');
+  } else $('menuStrength')?.classList.add('active');
+  // Après le questionnaire, on conserve toujours l'accueil ATHLETIX et ses rubriques principales.
+  window.toggleMainMenu?.(false);
+  window.go?.('home');
   document.querySelectorAll('#mainMenu .menu-choice').forEach(button => {
     if (['menuStrength','menuRunning','menuHockey','apSettingsButton'].includes(button.id)) return;
     button.style.display = '';
@@ -177,7 +201,6 @@ window.selectAthletixMode = function(mode) {
   if (mode === 'running') window.go?.('running');
   else if (mode === 'strength') window.go?.('home');
 };
-
 function injectStyles() {
   if ($('athProProfileStyles')) return;
   const style = document.createElement('style'); style.id = 'athProProfileStyles';
