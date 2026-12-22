@@ -607,6 +607,7 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
  <button type="button" class="menu-choice active" id="menuStrength" onclick="selectAthletixMode('strength')"><span>🏋️</span><span><b>Musculation</b><small>Programme, coach et progression</small></span></button>
  <button type="button" class="menu-choice" id="menuRunning" onclick="selectAthletixMode('running')"><span>🏃</span><span><b>Course à pied</b><small>Préparation 10 km et objectifs</small></span></button>
  <button type="button" class="menu-choice" id="menuHockey" onclick="toggleMainMenu(false);go('hockey')"><span>🏑</span><span><b>Hockey</b><small>Technique, défense et performance</small></span></button>
+ <div id="apOtherSportsMenu"></div>
  <div class="menu-heading">OUTILS</div>
  <button type="button" class="menu-choice" onclick="toggleMainMenu(false);go('calendar')"><span>▦</span><span><b>Agenda</b><small>Mes entraînements et événements</small></span></button>
  <button type="button" class="menu-choice" onclick="toggleMainMenu(false);go('coach')"><span>✦</span><span><b>Coach</b><small>Mon état et mes conseils</small></span></button>
@@ -974,7 +975,7 @@ function toggleMainMenu(force){
  backdrop.classList.toggle('hide',!open);
  document.body.style.overflow=open?'hidden':'';
 }
-function go(id){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hide',s.id!==id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===id));const runningMode=id==='running',hockeyMode=id==='hockey',hideBottomNav=runningMode||hockeyMode||window.athletixHasStrength===false;document.querySelector('.tabs')?.classList.toggle('hide',hideBottomNav);document.body.classList.toggle('page-no-tabs',hideBottomNav);document.getElementById('menuStrength')?.classList.toggle('active',!runningMode&&!hockeyMode);document.getElementById('menuRunning')?.classList.toggle('active',runningMode);document.getElementById('menuHockey')?.classList.toggle('active',hockeyMode);render();if(id==='library')renderLibrary();if(runningMode)renderRun?.();if(hockeyMode)renderHockey();if(id==='bodymetrics')renderBodyMeasurements()}
+function go(id){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hide',s.id!==id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.page===id));const runningMode=id==='running',hockeyMode=id==='hockey';document.querySelector('.tabs')?.classList.remove('hide');document.body.classList.remove('page-no-tabs');document.getElementById('menuStrength')?.classList.toggle('active',id==='home');document.getElementById('menuRunning')?.classList.toggle('active',runningMode);document.getElementById('menuHockey')?.classList.toggle('active',hockeyMode);document.querySelectorAll('#apOtherSportsMenu [data-sport-id]').forEach(button=>button.classList.toggle('active',button.dataset.sportId===id.replace('apGenericSport:','')));render();if(id==='library')renderLibrary();if(runningMode)renderRun?.();if(hockeyMode)renderHockey();if(id==='bodymetrics')renderBodyMeasurements()}
 let guided=null,guidedTimerHandle=null,guidedSeconds=60,sessionClockHandle=null;
 function beginPlanned(name){document.getElementById('sessionType').value=name;go('workout');startGuidedSession(name)}
 function startGuidedSession(name){
