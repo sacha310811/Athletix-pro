@@ -15,7 +15,7 @@ export function addLocalDays(date, amount) {
 
 // Répartit les séances de tous les programmes sur un calendrier commun.
 // Une seule séance par date et au moins un jour sans séance par semaine.
-export function buildMultisportPlannedSessionRows({programs,userId,startDate=new Date(),days=14,maxSessionsPerWeek=6,availableDays=[]}={}) {
+export function buildMultisportPlannedSessionRows({programs,userId,startDate=new Date(),days=14,maxSessionsPerWeek=6,availableDays=[],blockedDates=[],reservedProgramDates=[]}={}) {
   if (!userId || !Array.isArray(programs) || !programs.length) {
     throw new TypeError('Utilisateur et programmes multisports obligatoires.');
   }
@@ -43,7 +43,7 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
   if (!prepared.length) throw new TypeError('Aucun programme actif ne contient de séance planifiable.');
 
   const allowedDays = new Set((Array.isArray(availableDays)&&availableDays.length?availableDays:prepared.flatMap(item=>item.sessions.map(session=>session.day))).filter(day=>DAY_KEYS.includes(day)));
-  const weeks = new Map();
+  const blockedDateSet = new Set(Array.isArray(blockedDates)?blockedDates:[]);\n  const reservedSet = new Set((Array.isArray(reservedProgramDates)?reservedProgramDates:[]).map(item=>String(item.program_id)+'|'+String(item.scheduled_for)));\n  const weeks = new Map();
   const start = new Date(startDate.getFullYear(),startDate.getMonth(),startDate.getDate(),12);
   for(let offset=0;offset<days;offset++){
     const date=addLocalDays(start,offset);
@@ -56,7 +56,7 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
 
   const rows=[];
   for(const dates of weeks.values()){
-    const eligibleDates=dates.filter(date=>allowedDays.has(DAY_KEYS[date.getDay()]));
+    const eligibleDates=dates.filter(date=>allowedDays.has(DAY_KEYS[date.getDay()])&&!blockedDateSet.has(localDateKey(date)));
     const limit=Math.min(maxSessionsPerWeek,eligibleDates.length);
     if(!limit)continue;
 
@@ -79,7 +79,7 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
     const usedDates=new Set();
     for(const candidate of candidates){
       const preferred=DAY_KEYS.indexOf(candidate.session.day);
-      const choices=eligibleDates.filter(date=>!usedDates.has(localDateKey(date)));
+      const choices=eligibleDates.filter(date=>!usedDates.has(localDateKey(date))&&!reservedSet.has(String(candidate.program.id)+'|'+localDateKey(date)));
       choices.sort((a,b)=>{
         const score=date=>{
           const actual=DAY_KEYS.indexOf(DAY_KEYS[date.getDay()]);

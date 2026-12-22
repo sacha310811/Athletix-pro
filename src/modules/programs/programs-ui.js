@@ -171,7 +171,7 @@ async function planNextTwoWeeks(sportId,button) {
   try {
     rows=buildMultisportPlannedSessionRows({
       programs,userId:config.user.id,startDate,days:14,maxSessionsPerWeek:6,
-      availableDays:[...new Set((config.sports||[]).flatMap(row=>row.availability?.days||config.profile?.preferences?.weeklyAvailability||[]))]
+      availableDays:[...new Set((config.sports||[]).flatMap(row=>row.availability?.days||config.profile?.preferences?.weeklyAvailability||[]))],\n      blockedDates:currentPlannedRows.filter(row=>row.status==='completed'&&row.scheduled_for>=localDateKey(startDate)&&row.scheduled_for<=endDate).map(row=>row.scheduled_for),\n      reservedProgramDates:currentPlannedRows.filter(row=>row.status==='cancelled'&&row.scheduled_for>=localDateKey(startDate)&&row.scheduled_for<=endDate).map(row=>({program_id:row.program_id,scheduled_for:row.scheduled_for}))
     });
   } catch(error) {
     if(message)message.textContent=error.message;

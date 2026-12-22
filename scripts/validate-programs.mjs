@@ -55,6 +55,20 @@ for(let week=0;week<2;week++){
 }
 assert.ok(multisport.every(row=>row.user_id==='user-1'&&row.status==='planned'));
 assert.throws(()=>buildMultisportPlannedSessionRows({userId:'user-1',programs:[],startDate:multisportStart}),/programmes multisports/);
+const blocked = buildMultisportPlannedSessionRows({
+ userId:'user-1',startDate:multisportStart,days:7,
+ availableDays:['monday','tuesday','wednesday','thursday','friday','saturday','sunday'],
+ blockedDates:['2026-12-21'],
+ reservedProgramDates:[{program_id:'running-1',scheduled_for:'2026-12-22'}],
+ programs:[
+  {id:'strength-1',sport_id:'strength',program_data:{sessions:[{day:'monday',title:'Force',focus:'Technique',duration_minutes:30}]}},
+  {id:'running-1',sport_id:'running',program_data:{sessions:[{day:'tuesday',title:'Course',focus:'Endurance',duration_minutes:25}]}}
+ ]
+});
+assert.ok(!blocked.some(row=>row.scheduled_for==='2026-12-21'),'Une séance terminée bloque toute la journée');
+assert.ok(!blocked.some(row=>row.program_id==='running-1'&&row.scheduled_for==='2026-12-22'),'Une date déjà annulée pour ce programme ne doit pas être réutilisée');
+assert.equal(new Set(blocked.map(row=>row.scheduled_for)).size,blocked.length);
+
 
 const start = new Date(2026,11,22,12);
 const schedule = [
