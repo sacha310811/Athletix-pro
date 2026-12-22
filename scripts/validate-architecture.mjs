@@ -27,13 +27,13 @@ assert.equal(createSportEntry({ id: 'swimming', name: 'Natation' }).custom, true
 assert.throws(() => createSportEntry({ id: 'bad id', name: 'Invalid' }));
 const profileStore = createSportProfileStore(adapter);
 const sportProfile = profileStore.save({
-  primarySportId: 'hockey',
-  sports: [{ sportId: 'hockey', position: 'Défenseur' }, { sportId: 'running' }],
+  primarySportId: 'strength',
+  sports: [{ sportId: 'strength' }, { sportId: 'running' }, { sportId: 'hockey', position: 'Défenseur' }],
   weeklyAvailability: ['monday', 'saturday'],
   equipment: ['Bâton']
 });
-assert.equal(profileStore.load().sports.length, 2);
-assert.equal(sportProfile.primarySportId, 'hockey');
+assert.equal(profileStore.load().sports.length, 3);
+assert.equal(sportProfile.primarySportId, 'strength');
 assert.throws(() => createSportProfile({ sports: [{ sportId: 'hockey' }, { sportId: 'hockey' }] }));
 profileStore.clear();
 assert.equal(profileStore.load(), null);
