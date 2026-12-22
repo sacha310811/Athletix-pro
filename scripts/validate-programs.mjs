@@ -28,7 +28,7 @@ assert.equal(formatProgramLevel('returning'),'Reprise');
 
 const multisportStart = new Date(2026,11,21,12);
 const multisport = buildMultisportPlannedSessionRows({
- userId:'user-1',startDate:multisportStart,days:14,
+ userId:'user-1',startDate:multisportStart,days:14,availableDays:['monday','tuesday','wednesday','thursday','friday','saturday','sunday'],
  programs:[
   {id:'strength-1',sport_id:'strength',program_data:{sessions:[
    {day:'monday',title:'Musculation A',focus:'Technique',duration_minutes:30},
