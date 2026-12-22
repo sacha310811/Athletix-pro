@@ -34,7 +34,7 @@ function readSportMetricValues(sportId){
 function renderSavedSportMetrics(metrics={}){
  const labels={distance_km:'Distance',distance_m:'Distance',position_played:'Poste',stroke:'Nage',terrain:'Parcours',format:'Format',sets_played:'Sets',role:'Poste',session_focus:'Travail'};
  const parts=Object.entries(metrics||{}).map(([key,value])=>labels[key]?labels[key]+': '+value+(key==='distance_km'?' km':key==='distance_m'?' m':''):null).filter(Boolean);
- return parts.length?'<p class="ap-muted">'+parts.map(escapeHtml).join(' · ')+'</p>':'';
+ return parts.length?'<span class="ap-muted">'+parts.map(escapeHtml).join(' · ')+'</span>':'';
 }
 
 const defaultActivityTypes = ['Entraînement','Technique','Condition physique','Compétition','Récupération'];
