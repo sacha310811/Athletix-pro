@@ -18,8 +18,8 @@ for (const file of required) {
 
 const index = await readFile(join(root, 'index.html'), 'utf8');
 for (const token of [
-  '<title>ATHLETIX PRO 7.20</title>',
-  'content="ATHLETIX PRO 7.20"',
+  '<title>ATHLETIX PRO</title>',
+  'content="ATHLETIX PRO"',
   'athletix_pro_v2_sets',
   'athletix_pro_run_data_v1',
   'athletix_pro_run_preferences_v1',
@@ -27,8 +27,8 @@ for (const token of [
   'id="menuStrength"',
   'id="menuRunning"',
   'id="strength"',
-  'window.scrollTo(0,0)',
-  'ACCUEIL · MUSCULATION'
+  'function scrollAthletixPageTop()',
+  'scrollAthletixPageTop()','ACCUEIL · MUSCULATION'
 ]) {
   if (!index.includes(token)) throw new Error('Élément ATHLETIX PRO absent : ' + token);
 }
@@ -89,6 +89,11 @@ try {
   await rm(authTempDir, { recursive: true, force: true });
 }
 
+
+const plannedSource = await readFile(join(root, 'src/modules/programs/planned-sessions.mjs'), 'utf8');
+const programsUiSource = await readFile(join(root, 'src/modules/programs/programs-ui.js'), 'utf8');
+if (!plannedSource.includes('buildMultisportPlannedSessionRows') || !programsUiSource.includes('buildMultisportPlannedSessionRows')) throw new Error('Planification multisport commune absente.');
+if (!programsUiSource.includes('maxSessionsPerWeek:6') || !programsUiSource.includes('blockedDates:')) throw new Error('Règles de répartition ou de récupération absentes.');
 
 const onboardingSource = await readFile(join(root, 'src/modules/profile/onboarding.js'), 'utf8');
 for (const token of ["REQUIRED_SPORT_IDS = Object.freeze(['strength','running'])", 'const MAX_SPORTS = 3', 'Tu peux choisir 3 sports maximum']) {
