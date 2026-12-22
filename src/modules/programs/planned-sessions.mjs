@@ -15,7 +15,7 @@ export function addLocalDays(date, amount) {
 
 // Répartit les séances de tous les programmes sur un calendrier commun.
 // Une seule séance par date et au moins un jour sans séance par semaine.
-export function buildMultisportPlannedSessionRows({programs,userId,startDate=new Date(),days=14,maxSessionsPerWeek=6,availableDays=[],blockedDates=[],reservedProgramDates=[]}={}) {
+export function buildMultisportPlannedSessionRows({programs,userId,startDate=new Date(),days=14,maxSessionsPerWeek=6,availableDays=[],sportAvailableDays={},blockedDates=[],reservedProgramDates=[]}={}) {
   if (!userId || !Array.isArray(programs) || !programs.length) {
     throw new TypeError('Utilisateur et programmes multisports obligatoires.');
   }
@@ -43,6 +43,13 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
   if (!prepared.length) throw new TypeError('Aucun programme actif ne contient de séance planifiable.');
 
   const allowedDays = new Set((Array.isArray(availableDays)&&availableDays.length?availableDays:prepared.flatMap(item=>item.sessions.map(session=>session.day))).filter(day=>DAY_KEYS.includes(day)));
+  const sportDays = new Map(prepared.map(({program,sessions}) => {
+    const configured = sportAvailableDays?.[program.sport_id];
+    const daysForSport = Array.isArray(configured) && configured.length
+      ? configured.filter(day=>DAY_KEYS.includes(day))
+      : sessions.map(session=>session.day);
+    return [program.sport_id,new Set(daysForSport)];
+  }));
   const blockedDateSet = new Set(Array.isArray(blockedDates)?blockedDates:[]);
   const reservedSet = new Set((Array.isArray(reservedProgramDates)?reservedProgramDates:[]).map(item=>String(item.program_id)+'|'+String(item.scheduled_for)));
   const weeks = new Map();
@@ -82,7 +89,7 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
       const preferredDay=DAY_KEYS.indexOf(candidate.session.day);
       const choices=availableSlots
         .map((date,index)=>({date,index}))
-        .filter(item=>!reservedSet.has(String(candidate.program.id)+'|'+localDateKey(item.date)))
+        .filter(item=>sportDays.get(candidate.program.sport_id)?.has(DAY_KEYS[item.date.getDay()])&&!reservedSet.has(String(candidate.program.id)+'|'+localDateKey(item.date)))
         .sort((a,b)=>{
           const distance=date=>{
             const actual=date.getDay()===0?6:date.getDay()-1;
