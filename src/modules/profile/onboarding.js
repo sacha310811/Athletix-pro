@@ -84,6 +84,7 @@ function renderSportDashboard(sportRows, primarySportId) {
   panel.querySelectorAll('[data-open-generic]').forEach(button => button.addEventListener('click', () => openGenericSport(button.dataset.openGeneric)));
 }
 function openGenericSport(sportId) {
+  window.athletixActiveGenericSportId = sportId;
   window.toggleMainMenu?.(false);
   document.querySelectorAll('#mainMenu .menu-choice').forEach(button => button.classList.remove('active'));
   document.querySelectorAll('#apOtherSportsMenu [data-sport-id]').forEach(button => button.classList.toggle('active',button.dataset.sportId===sportId));
@@ -182,6 +183,7 @@ function applySportConfiguration(sportRows, primarySportId) {
   programUiStyles();
   mountSportPrograms({supabase,user,sports:rows,profile,sportNames,dayOptions});
   const primary = primarySportId || rows.find(x => x.is_primary)?.sport_id || rows[0]?.sport_id;
+  window.athletixSelectedSportId = primary || 'strength';
   document.querySelectorAll('#mainMenu .menu-choice').forEach(button => button.classList.remove('active'));
   if (primary === 'running') $('menuRunning')?.classList.add('active');
   else if (primary === 'hockey') $('menuHockey')?.classList.add('active');
