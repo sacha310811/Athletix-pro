@@ -77,27 +77,13 @@ export function buildMultisportPlannedSessionRows({programs,userId,startDate=new
       }
     }
 
-    const assigned=[];
-    const usedDates=new Set();
+    const availableSlots=eligibleDates.slice();
     for(const candidate of candidates){
-      const preferred=DAY_KEYS.indexOf(candidate.session.day);
-      const choices=eligibleDates.filter(date=>!usedDates.has(localDateKey(date))&&!reservedSet.has(String(candidate.program.id)+'|'+localDateKey(date)));
-      choices.sort((a,b)=>{
-        const score=date=>{
-          const actual=DAY_KEYS.indexOf(DAY_KEYS[date.getDay()]);
-          const distance=Math.min((actual-preferred+7)%7,(preferred-actual+7)%7);
-          const adjacent=assigned.some(item=>
-            item.program.sport_id===candidate.program.sport_id &&
-            Math.abs((date-item.date)/86400000)===1
-          );
-          return distance*10+(adjacent?5:0);
-        };
-        return score(a)-score(b)||a-b;
-      });
-      const date=choices[0];
-      if(!date)continue;
-      usedDates.add(localDateKey(date));
-      assigned.push({date,program:candidate.program});
+      const choiceIndex=availableSlots.findIndex(date=>
+        !reservedSet.has(String(candidate.program.id)+'|'+localDateKey(date))
+      );
+      if(choiceIndex<0)continue;
+      const date=availableSlots.splice(choiceIndex,1)[0];
       rows.push({
         user_id:userId,
         program_id:candidate.program.id,
