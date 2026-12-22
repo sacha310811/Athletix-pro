@@ -14,24 +14,64 @@ const dayOptions = [['monday','Lundi'],['tuesday','Mardi'],['wednesday','Mercred
 let user = null, profile = null, sports = [], busy = false;
 
 
+function renderSportDashboard(sportRows, primarySportId) {
+  const home = $('home');
+  if (!home) return;
+  let panel = $('apSportDashboard');
+  if (!panel) {
+    panel = document.createElement('section');
+    panel.id = 'apSportDashboard';
+    panel.className = 'ap-sport-dashboard';
+    const welcome = home.querySelector('.home-welcome');
+    if (welcome) welcome.insertAdjacentElement('afterend', panel);
+    else home.prepend(panel);
+  }
+  const custom = profile?.preferences?.customSports || [];
+  const primary = primarySportId || (sportRows || []).find(x => x.is_primary)?.sport_id;
+  const levelNames = {beginner:'Débutant',intermediate:'Intermédiaire',advanced:'Avancé',returning:'Reprise'};
+  const cards = (sportRows || []).map(row => {
+    const id = row.sport_id;
+    const label = sportNames[id] || custom.find(x => x.id === id)?.name || id;
+    const goals = (row.goals || []).map(escapeHtml);
+    const destination = id === 'strength' ? 'strength' : id === 'running' ? 'running' : id === 'hockey' ? 'hockey' : '';
+    const action = destination
+      ? '<button type="button" class="ap-sport-open" data-open-sport="'+destination+'">Ouvrir mon espace <span>→</span></button>'
+      : '<span class="ap-sport-status">Profil configuré · espace dédié à venir</span>';
+    return '<article class="ap-sport-card'+(id===primary?' is-primary':'')+'">'+
+      '<div class="ap-sport-card-top"><b>'+escapeHtml(label)+'</b>'+(id===primary?'<span class="ap-sport-primary">SPORT PRINCIPAL</span>':'')+'</div>'+
+      '<p class="ap-sport-meta">'+escapeHtml(row.position || 'Discipline enregistrée')+' · '+escapeHtml(levelNames[row.experience_level] || 'Niveau non précisé')+'</p>'+
+      '<div class="ap-sport-goals">'+(goals.length?goals.map(g=>'<span>'+g+'</span>').join(''):'<span>Objectifs à définir</span>')+'</div>'+
+      action+'</article>';
+  });
+  panel.innerHTML = '<div class="ap-sport-heading"><div><div class="eyebrow">TON PROFIL SPORTIF</div><h2>Mes sports</h2></div><span class="ap-sport-count">'+cards.length+' discipline'+(cards.length>1?'s':'')+'</span></div>'+
+    '<div class="ap-sport-grid">'+(cards.length?cards.join(''):'<p class="ap-muted">Aucun sport configuré. Ouvre les paramètres pour compléter ton profil.</p>')+'</div>';
+  panel.querySelectorAll('[data-open-sport]').forEach(button => button.addEventListener('click', () => {
+    const id = button.dataset.openSport;
+    if (id === 'running') window.selectAthletixMode?.('running');
+    else if (id === 'hockey') { window.toggleMainMenu?.(false); window.go?.('hockey'); }
+    else { window.toggleMainMenu?.(false); window.go?.('home'); }
+  }));
+}
 function applySportConfiguration(sportRows, primarySportId) {
-  const ids = new Set((sportRows || []).map(x => x.sport_id));
+  const rows = sportRows || [];
+  const ids = new Set(rows.map(x => x.sport_id));
   const strength = ids.has('strength');
   const running = ids.has('running');
   const hockey = ids.has('hockey');
-  const menuStrength = $('menuStrength'), menuRunning = $('menuRunning'), menuHockey = $('menuHockey');
-  if (menuStrength) menuStrength.hidden = !strength;
-  if (menuRunning) menuRunning.hidden = !running;
-  if (menuHockey) menuHockey.hidden = !hockey;
-  // Hide unsupported sport-specific destinations rather than showing an unrelated module.
-  const primary = primarySportId || (sportRows || []).find(x => x.is_primary)?.sport_id || (sportRows || [])[0]?.sport_id;
+  window.athletixHasStrength = strength;
+  const menuVisibility = {menuStrength:strength,menuRunning:running,menuHockey:hockey};
+  Object.entries(menuVisibility).forEach(([id,visible]) => {
+    const button = $(id);
+    if (button) button.style.display = visible ? '' : 'none';
+  });
+  renderSportDashboard(rows, primarySportId);
+  const primary = primarySportId || rows.find(x => x.is_primary)?.sport_id || rows[0]?.sport_id;
   if (primary === 'running' && running) window.selectAthletixMode?.('running');
-  else if (primary === 'hockey' && hockey) { window.go?.('hockey'); }
-  else if (strength) window.go?.('home');
-  // The shared tools remain available for every profile.
+  else if (primary === 'hockey' && hockey) { window.toggleMainMenu?.(false); window.go?.('hockey'); }
+  else window.go?.('home');
   document.querySelectorAll('#mainMenu .menu-choice').forEach(button => {
     if (['menuStrength','menuRunning','menuHockey','apSettingsButton'].includes(button.id)) return;
-    button.hidden = false;
+    button.style.display = '';
   });
 }
 window.selectAthletixMode = function(mode) {
@@ -55,6 +95,7 @@ function injectStyles() {
   .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#ff3038,#ff777d);color:#ffffff}.ap-secondary{background:#29292f;color:#f5f5f6;border:1px solid #45454d}.ap-danger{background:#301317;color:#ffdce1;border:1px solid #713039}
   .ap-section{border-top:1px solid #333338;padding-top:18px;margin-top:18px}.ap-alert{display:none;background:#301317;border:1px solid #713039;border-radius:11px;padding:11px;margin:12px 0;color:#ffe5e7;font-size:13px}.ap-alert.show{display:block}
   .ap-pill{display:inline-flex;padding:5px 9px;border-radius:20px;background:#301317;color:#ffb5b8;font-size:11px;margin:3px}
+  .ap-sport-dashboard{margin:18px 0 24px}.ap-sport-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 12px}.ap-sport-heading h2{margin:3px 0;font-size:21px}.ap-sport-count{font-size:11px;color:#a1a1aa;background:#29292f;border:1px solid #45454d;border-radius:20px;padding:5px 9px;white-space:nowrap}.ap-sport-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.ap-sport-card{background:#151518;border:1px solid #333338;border-radius:16px;padding:15px;min-width:0}.ap-sport-card.is-primary{border-color:#ff3038;box-shadow:inset 0 0 0 1px #ff3038}.ap-sport-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.ap-sport-card-top b{font-size:16px}.ap-sport-primary{font-size:9px;letter-spacing:.7px;color:#ffb5b8;background:#301317;border-radius:20px;padding:4px 7px}.ap-sport-meta{color:#a1a1aa;font-size:12px;margin:7px 0}.ap-sport-goals{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.ap-sport-goals span{font-size:10px;color:#e4e4e7;background:#29292f;border-radius:20px;padding:5px 8px}.ap-sport-open{width:100%;margin-top:8px;border:0;border-radius:10px;padding:10px 12px;background:#301317;color:#ffb5b8;font-weight:750;text-align:left;cursor:pointer}.ap-sport-open span{float:right}.ap-sport-status{display:block;color:#a1a1aa;font-size:11px;margin-top:12px}
   body.ap-lock{overflow:hidden}
   `;
   document.head.append(style);
