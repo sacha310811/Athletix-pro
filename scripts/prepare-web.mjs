@@ -20,6 +20,7 @@ const rootFiles = [
   'manifest.webmanifest',
   'athletix-37.svg',
   'athletix-app-38.svg',
+  'athletix-pro-logo.svg',
   'sw.js'
 ];
 
