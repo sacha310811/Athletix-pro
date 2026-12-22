@@ -88,9 +88,11 @@ function renderSportDashboard(sportRows, primarySportId) {
     '<div class="ap-sport-grid">'+(cards.length?cards.join(''):'<p class="ap-muted">Aucun sport configuré. Ouvre les paramètres pour compléter ton profil.</p>')+'</div>';
   panel.querySelectorAll('[data-open-sport]').forEach(button => button.addEventListener('click', () => {
     const id = button.dataset.openSport;
-    if (id === 'running') window.selectAthletixMode?.('running');
+    if (id === 'strength') {
+      window.selectAthletixMode?.('strength');
+      window.openAthletixSession?.();
+    } else if (id === 'running') window.selectAthletixMode?.('running');
     else if (id === 'hockey') { window.toggleMainMenu?.(false); window.go?.('hockey'); }
-    else { window.toggleMainMenu?.(false); window.go?.('home'); }
   }));
   panel.querySelectorAll('[data-open-generic]').forEach(button => button.addEventListener('click', () => openGenericSport(button.dataset.openGeneric)));
 }
