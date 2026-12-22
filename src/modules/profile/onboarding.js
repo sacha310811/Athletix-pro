@@ -1,5 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
 import { mountSportPrograms, programUiStyles } from '../programs/programs-ui.js';
+import { BUILT_IN_SPORTS, SPORT_BY_ID } from '../sports/catalog.mjs';
 
 const SUPABASE_URL = 'https://hvwrclmmytxhgasypncx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_TkxxTvunSuu9yydx9j292A_97RhC1fR';
@@ -8,8 +9,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sportNames = { hockey: 'Hockey', running: 'Course à pied', strength: 'Renforcement', football: 'Football', swimming: 'Natation', cycling: 'Cyclisme', tennis: 'Tennis', basketball: 'Basketball' };
-const activityTypes = { hockey:['Technique','Tactique','Match','Condition physique','Récupération'], football:['Technique','Tactique','Match','Condition physique','Récupération'], swimming:['Endurance','Technique','Vitesse','Séance libre','Récupération'], cycling:['Endurance','Sortie route','VTT','Technique','Récupération'], tennis:['Technique','Match','Service','Déplacements','Récupération'], basketball:['Technique','Tactique','Match','Tirs','Condition physique'], running:['Endurance','Fractionné','Sortie longue','Course','Récupération'], strength:['Renforcement général','Haut du corps','Bas du corps','Mobilité','Récupération'] };
+const sportNames = Object.freeze(Object.fromEntries(BUILT_IN_SPORTS.map(sport => [sport.id, sport.name])));
+const activityTypes = Object.freeze(Object.fromEntries(BUILT_IN_SPORTS.map(sport => [sport.id, sport.activityTypes])));
 const defaultActivityTypes = ['Entraînement','Technique','Condition physique','Compétition','Récupération'];
 const goalOptions = ['Force', 'Vitesse', 'Endurance', 'Technique', 'Mobilité', 'Condition physique', 'Préparation à une compétition', 'Régularité'];
 const equipmentOptions = ['Salle de sport', 'Haltères', 'Élastiques', 'Poids du corps', 'Terrain / stade', 'Vélo', 'Tapis de course', 'Aucun matériel'];
@@ -231,16 +232,7 @@ function buildQuestionnaire(existing = {}) {
     select.innerHTML = ids.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(allSports.find(x=>x[0]===id)?.[1] || customSports.find(x=>x.id===id)?.name || id)}</option>`).join('');
     if (ids.includes(old)) select.value = old;
     if (ids.length && !select.value) select.value = ids[0];
-    const hints = {
-      hockey: 'Poste : défenseur, milieu, attaquant, gardien…',
-      running: 'Distance ou discipline : 5 km, 10 km, trail, sprint…',
-      strength: 'Spécialité : force, hypertrophie, préparation physique…',
-      football: 'Poste : défenseur, milieu, attaquant, gardien…',
-      swimming: 'Nage ou distance : libre, dos, 100 m, 400 m…',
-      cycling: 'Discipline : route, VTT, piste, gravel…',
-      tennis: 'Pratique : simple, double…',
-      basketball: 'Poste : meneur, arrière, ailier, pivot…'
-    };
+    const hints = Object.fromEntries(BUILT_IN_SPORTS.map(sport => [sport.id, sport.positionHint]));
     ids.forEach(id => {
       if (!sportDetails[id]) sportDetails[id] = {position:'',experience:'beginner',goals:[]};
     });
