@@ -628,7 +628,8 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
  </div>
  <div class="card hero home-next-card"><div class="hero-top"><span class="hero-kicker">À VENIR</span><span class="live-dot">TON PLANNING</span></div><div class="hero-session"><div><span class="hero-label">PROCHAINE ACTIVITÉ</span><h2 id="homeNextTitle">Chargement du planning…</h2><p id="homeNextText" class="muted">Ton prochain rendez-vous apparaîtra ici.</p></div><div class="hero-arrow">↗</div></div><button class="hero-cta" onclick="go('program')">VOIR MA PROCHAINE SÉANCE <span>→</span></button></div>
  <div class="section-heading"><div><div class="eyebrow">EN UN COUP D’ŒIL</div><h2>Ta semaine</h2></div><button class="text-action" onclick="go('progress')">Progression ↗</button></div>
- <div class="grid home-key-stats"><div class="stat"><span class="stat-label">SÉANCES</span><strong id="homeWeekSessions">0</strong><span class="stat-foot">7 derniers jours</span></div><div class="stat"><span class="stat-label">SÉRIES NOTÉES</span><strong id="homeWeekSets">0</strong><span class="stat-foot">7 derniers jours</span></div><div class="stat"><span class="stat-label">JOURS DE HOCKEY</span><strong id="homeWeekHockey">0</strong><span class="stat-foot">7 derniers jours</span></div></div>
+ <div class="grid home-key-stats"><div class="stat"><span class="stat-label">ACTIVITÉS</span><strong id="homeWeekSessions">0</strong><span class="stat-foot">7 derniers jours · tous sports</span></div><div class="stat"><span class="stat-label">JOURS ACTIFS</span><strong id="homeWeekDays">0</strong><span class="stat-foot">7 derniers jours</span></div><div class="stat"><span class="stat-label">SPORTS PRATIQUÉS</span><strong id="homeWeekSports">0</strong><span class="stat-foot">7 derniers jours</span></div></div>
+  <div class="card home-activity-card"><div class="section-heading"><div><div class="eyebrow">TON MULTISPORT</div><h2>Activités récentes</h2></div><button class="text-action" onclick="go('progress')">Tout voir ↗</button></div><p class="muted" id="homeActivitySummary">Tes activités enregistrées apparaîtront ici.</p><div id="homeActivityFeed" class="home-activity-feed"><p class="small muted">Aucune activité récente.</p></div><p class="small" id="homePerformanceNote">Tes statistiques se mettront à jour au fil de tes activités.</p></div>
  <div class="card coach-card home-coach-card"><div class="coach-symbol">✦</div><div class="eyebrow">LE CONSEIL DU COACH</div><h2 id="coachHeadline">On commence simplement.</h2><p id="coachSummary" class="muted">Enregistre tes séances et tes sensations pour adapter le programme.</p><button class="secondary" onclick="go('coach')">Ouvrir le coach <span>→</span></button></div>
  <div class="card week-card"><div class="section-heading"><div><div class="eyebrow">ORGANISATION</div><h2>Les prochains jours</h2></div><button class="text-action" onclick="go('calendar')">Agenda ↗</button></div><div id="weekPlan"></div></div>
 </section>
@@ -1611,13 +1612,32 @@ function renderLibraryMuscles(){
  detail.innerHTML='<div class="lib-detail"><h3>'+esc(muscle.name)+'</h3><p class="muted">Schéma anatomique · vue avant et arrière</p><img class="lib-anatomy" src="'+diagram+'" alt="Schéma anatomique du muscle '+esc(muscle.name)+'" loading="lazy" onerror="this.style.display=\'none\'"><p class="muted">'+matching.length+' exercice(s) associé(s) dans la bibliothèque. Les muscles secondaires peuvent aussi intervenir selon la technique.</p><div class="small">Principaux exercices</div>'+matching.slice(0,24).map(ex=>'<div class="lib-exercise-link"><span>'+esc(ex.name)+'</span><button class="secondary" onclick="selectLibraryExercise(\''+ex.id+'\');setLibraryMode(\'exercises\')">Voir</button></div>').join('')+(matching.length>24?'<p class="small">La bibliothèque contient '+matching.length+' exercices pour ce muscle.</p>':'')+'</div>';
 }
 
+function homeSportTarget(sportId){
+ if(sportId==='strength')return "go('workout')";
+ if(sportId==='running')return "go('running')";
+ if(sportId==='hockey')return "go('hockey')";
+ return "openGenericSport('"+String(sportId).replace(/[^a-z0-9_-]/gi,'')+"')";
+}
+function renderHomeActivityFeed(rows){
+ const target=document.getElementById('homeActivityFeed');if(!target)return;
+ if(!rows.length){target.innerHTML='<p class="small muted">Aucune activité enregistrée sur les 7 derniers jours. Tes séances apparaîtront ici.</p>';return;}
+ target.innerHTML=rows.slice(0,5).map(item=>{
+  const date=new Date(item.date+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'});
+  const minutes=Math.round((Number(item.durationSeconds)||0)/60);
+  const metric=item.distanceKm>0?Number(item.distanceKm).toLocaleString('fr-BE')+' km':item.distanceM>0?Math.round(item.distanceM)+' m':item.sets>0?item.sets+' séries':'';
+  return '<div class="home-activity-row"><div class="home-activity-mark">✦</div><div class="home-activity-copy"><b>'+esc(namesForSport(item.sportId))+' · '+esc(item.title)+'</b><span>'+esc(date)+(minutes?' · '+minutes+' min':'')+(metric?' · '+esc(metric):'')+'</span></div><button class="secondary" onclick="'+homeSportTarget(item.sportId)+'">Ouvrir</button></div>';
+ }).join('');
+}
 function renderAthletixOverview(){
- const sessions=recentSessions(7),entries=recentEntries(7),hockey=recentHockeyDays(7);
- const sets=entries.reduce((n,e)=>n+(Number(e.sets)||0),0);
+ const activity=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);
+ const entries=recentEntries(7),sets=entries.reduce((n,e)=>n+(Number(e.sets)||0),0);
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
- put('homeWeekSessions',sessions.length);put('homeWeekSets',sets);put('homeWeekHockey',hockey);
+ put('homeWeekSessions',activity.sessions);put('homeWeekDays',activity.days);put('homeWeekSports',activity.sports.length);
+ const summary=activity.sports.map(s=>namesForSport(s.sportId)+' : '+s.sessions).join(' · ');
+ put('homeActivitySummary',activity.sessions?activity.sessions+' activité(s) répartie(s) sur '+activity.days+' jour(s) actif(s).'+(summary?' '+summary+'.':''):'Aucune activité enregistrée sur les 7 derniers jours.');
+ renderHomeActivityFeed(activity.rows);
  const note=document.getElementById('homePerformanceNote');
- if(note)note.textContent=sessions.length===0&&sets===0&&hockey===0?'Ajoute tes séances et tes activités de hockey pour suivre ta semaine.':'Sur les 7 derniers jours : '+sessions.length+' séance(s) enregistrée(s), '+sets+' séries et '+hockey+' jour(s) de hockey renseigné(s).';
+ if(note)note.textContent=sets+' série(s) de renforcement notée(s) sur les 7 derniers jours. Les repères propres à chaque sport restent séparés.';
  renderHomeNextSession();
 }
 
