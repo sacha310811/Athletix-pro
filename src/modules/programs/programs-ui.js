@@ -39,6 +39,9 @@ export function mountSportPrograms(config) {
     const dashboard = $('apSportDashboard');
     if (dashboard) dashboard.insertAdjacentElement('afterend', homeCard);
     else $('home')?.prepend(homeCard);
+  } else {
+    const dashboard = $('apSportDashboard');
+    if (dashboard && homeCard.previousElementSibling !== dashboard) dashboard.insertAdjacentElement('afterend', homeCard);
   }
   renderSportPrograms();
 }
