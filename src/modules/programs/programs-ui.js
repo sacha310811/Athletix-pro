@@ -11,6 +11,7 @@ let currentProgramsBySport = new Map();
 
 export function mountSportPrograms(config) {
   currentConfig = config;
+  window.openAthletixPrograms = openSportPrograms;
   let section = $('apPrograms');
   if (!section) {
     section = document.createElement('section');
