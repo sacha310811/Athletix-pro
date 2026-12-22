@@ -111,7 +111,7 @@ function openGenericSport(sportId) {
     '<div id="apGenericError" class="ap-alert"></div><div class="ap-actions"><button type="button" class="ap-btn ap-primary" id="apGenericSave">Enregistrer la séance</button></div></div>'+
     '<div class="ap-card"><div class="ap-kicker">MES STATISTIQUES</div><h2>Mon activité</h2><div id="apGenericStats" class="ap-generic-stats"><div class="ap-stat"><b>—</b><span>Séances</span></div><div class="ap-stat"><b>—</b><span>Minutes</span></div><div class="ap-stat"><b>—</b><span>30 derniers jours</span></div></div></div>'+
     '<div class="ap-card"><div class="ap-kicker">HISTORIQUE</div><h2>Mes dernières séances</h2><div id="apGenericHistory" class="ap-generic-history">Chargement…</div></div>';
-  $('apGenericBack').addEventListener('click',()=>window.go?.('home'));
+  $('apGenericBack').addEventListener('click',()=>window.goToAthletixHome?.());
   $('apGenericSave').addEventListener('click',async()=>{
     const title=$('apGenericTitle').value.trim(), activityType=$('apGenericType').value, date=$('apGenericDate').value, duration=Number($('apGenericDuration').value), notes=$('apGenericNotes').value.trim();
     const errorBox=$('apGenericError'); errorBox.textContent='';
@@ -200,6 +200,10 @@ function applySportConfiguration(sportRows, primarySportId) {
     button.style.display = '';
   });
 }
+window.goToAthletixHome = function() {
+  window.athletixCurrentSportId = window.athletixSelectedSportId || 'strength';
+  window.go?.('home');
+};
 window.selectAthletixMode = function(mode) {
   window.toggleMainMenu?.(false);
   if (!['strength','running','hockey'].includes(mode)) return;
