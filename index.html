@@ -1205,6 +1205,7 @@ function coachDecisionSummary(){
 function renderWeeklyCoachFocus(){
  const currentSessions=recentSessions(7),currentEntries=recentEntries(7),currentHockey=recentHockeyDays(7);
  const unifiedWeek=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);
+ const previousUnifiedWeek=window.AthletixUnifiedActivity.summarizeRange(getUnifiedAthletixActivities(),7,14);
  const previousSessions=data.sessions.filter(s=>s.date&&daysAgo(s.date)>=7&&daysAgo(s.date)<14);
  const previousHockey=recentHockeyDays(14)-currentHockey;
  const sets=currentEntries.reduce((n,e)=>n+(Number(e.sets)||0),0);
@@ -1220,10 +1221,10 @@ function renderWeeklyCoachFocus(){
  }else if(r.level==='easy'||hard>=3||currentHockey>=4){
   summary='Ta semaine comporte déjà plusieurs signes de charge ou de fatigue. Le hockey compte autant que le renforcement dans ce bilan.';
   next='Garde de la marge et privilégie la récupération. N’ajoute pas de séance pour atteindre un chiffre.';
- }else if(currentSessions.length>previousSessions.length){
+ }else if(unifiedWeek.sessions>previousUnifiedWeek.sessions){
   summary='Tu as enregistré plus de séances que sur les 7 jours précédents. C’est un repère de régularité, pas une raison d’augmenter automatiquement le travail.';
   next='Conserve des séances bien maîtrisées et observe comment tu récupères avant toute évolution.';
- }else if(currentSessions.length===previousSessions.length&&currentSessions.length>0){
+ }else if(unifiedWeek.sessions===previousUnifiedWeek.sessions&&unifiedWeek.sessions>0){
   summary='Ton nombre de séances enregistrées est stable par rapport à la semaine précédente. La régularité est le repère principal.';
   next='Continue à privilégier la qualité des mouvements et des répétitions propres, sans chercher à battre tes chiffres.';
  }else{
@@ -1648,13 +1649,12 @@ function render(){
 let progressDays=28;
 function progressRangeSummary(minAge,maxAge){
  const entries=data.entries.filter(e=>e.date&&daysAgo(e.date)>=minAge&&daysAgo(e.date)<maxAge);
- const sessions=data.sessions.filter(s=>s.date&&daysAgo(s.date)>=minAge&&daysAgo(s.date)<maxAge);
- const dates=new Set([...entries.map(e=>e.date),...sessions.map(s=>s.date)].filter(Boolean));
+ const unified=window.AthletixUnifiedActivity.summarizeRange(getUnifiedAthletixActivities(),minAge,maxAge);
  return {
-  sessions:sessions.length,
+  sessions:unified.sessions,
   sets:entries.reduce((n,e)=>n+(Number(e.sets)||0),0),
-  days:dates.size,
-  minutes:Math.round(sessions.reduce((n,s)=>n+(Number(s.durationSeconds)||0),0)/60),
+  days:unified.days,
+  minutes:unified.minutes,
   volume:entries.reduce((n,e)=>n+(Number(e.sets)||0)*(Number(e.reps)||0)*(Number(e.load)||0),0)
  };
 }
@@ -1711,12 +1711,13 @@ function drawPersonalBestChart(entries){
 function renderFourWeekProgress(){
  const target=document.getElementById('fourWeekGrid'),note=document.getElementById('fourWeekNote');
  if(!target)return;
+ const rows=getUnifiedAthletixActivities(),strengthEntries=data.entries||[];
  const weeks=Array.from({length:4},()=>({sessions:0,sets:0,days:new Set()}));
- data.sessions.forEach(item=>{const age=daysAgo(item.date);if(age>=0&&age<28){const w=Math.min(3,Math.floor(age/7));weeks[w].sessions++;weeks[w].days.add(item.date)}});
- data.entries.forEach(item=>{const age=daysAgo(item.date);if(age>=0&&age<28){const w=Math.min(3,Math.floor(age/7));weeks[w].sets+=Number(item.sets)||0;weeks[w].days.add(item.date)}});
- target.innerHTML='<table class="progress-info-table"><thead><tr><th>Semaine</th><th>Séances</th><th>Séries</th><th>Jours</th></tr></thead><tbody>'+weeks.map((w,i)=>'<tr><th>'+(['Cette sem.','-1 sem.','-2 sem.','-3 sem.'][i])+'</th><td>'+w.sessions+'</td><td>'+w.sets+'</td><td>'+w.days.size+'</td></tr>').join('')+'</tbody></table>';
+ rows.forEach(item=>{const age=daysAgo(item.date);if(age>=0&&age<28){const w=Math.min(3,Math.floor(age/7));weeks[w].sessions++;weeks[w].days.add(item.date)}});
+ strengthEntries.forEach(item=>{const age=daysAgo(item.date);if(age>=0&&age<28){const w=Math.min(3,Math.floor(age/7));weeks[w].sets+=Number(item.sets)||0;weeks[w].days.add(item.date)}});
+ target.innerHTML='<table class="progress-info-table"><thead><tr><th>Semaine</th><th>Activités</th><th>Séries muscu.</th><th>Jours</th></tr></thead><tbody>'+weeks.map((w,i)=>'<tr><th>'+(['Cette sem.','-1 sem.','-2 sem.','-3 sem.'][i])+'</th><td>'+w.sessions+'</td><td>'+w.sets+'</td><td>'+w.days.size+'</td></tr>').join('')+'</tbody></table>';
  const total=weeks.reduce((n,w)=>n+w.sessions,0),sets=weeks.reduce((n,w)=>n+w.sets,0);
- if(note)note.textContent=total===0&&sets===0?'Pas encore assez de données sur ces 4 semaines. Enregistre tes séances pour commencer le suivi.':'Bilan des 4 dernières semaines, de la plus récente à la plus ancienne.';
+ if(note)note.textContent=total===0&&sets===0?'Pas encore assez de données sur ces 4 semaines. Enregistre tes activités pour commencer le suivi.':'Bilan multisport des 4 dernières semaines. Les séries restent propres à la musculation.';
 }function progressShowPanel(name){
  document.querySelectorAll('.progress-panel').forEach(p=>p.classList.toggle('hide',p.id!=='progressPanel-'+name));
  document.querySelectorAll('.progress-shortcut').forEach(b=>b.classList.toggle('active',b.dataset.progressPanel===name));
