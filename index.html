@@ -1735,6 +1735,7 @@ function renderUnifiedSportBreakdown(summary){
  const names={strength:'Musculation',running:'Course',hockey:'Hockey',football:'Football',swimming:'Natation',cycling:'Cyclisme',tennis:'Tennis',basketball:'Basketball'};
  target.innerHTML='<table class="progress-info-table"><thead><tr><th>Sport</th><th>Séances</th><th>Minutes</th><th>Jours</th></tr></thead><tbody>'+summary.sports.map(s=>'<tr><th>'+esc(names[s.sportId]||s.sportName||s.sportId)+'</th><td>'+s.sessions+'</td><td>'+s.minutes+'</td><td>'+s.days+'</td></tr>').join('')+'</tbody></table>';
 }
+window.addEventListener('athletix-profile-ready',()=>refreshAthletixCloudActivities());
 async function refreshAthletixCloudActivities(){
  if(typeof window.loadAthletixCloudActivities!=='function')return;
  if(Date.now()-athletixCloudActivitiesLoadedAt<60000)return;
