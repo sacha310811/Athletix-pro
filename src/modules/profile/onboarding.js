@@ -109,8 +109,8 @@ function openGenericSport(sportId) {
   $('apGenericBack').addEventListener('click',()=>window.go?.('home'));
   $('apGenericSave').addEventListener('click',async()=>{
     const title=$('apGenericTitle').value.trim(), activityType=$('apGenericType').value, date=$('apGenericDate').value, duration=Number($('apGenericDuration').value), notes=$('apGenericNotes').value.trim();
-    let metrics; try { metrics=readSportMetricValues(sportId); } catch(metricError) { errorBox.textContent=metricError.message; return; }
     const errorBox=$('apGenericError'); errorBox.textContent='';
+    let metrics; try { metrics=readSportMetricValues(sportId); } catch(metricError) { errorBox.textContent=metricError.message; return; }
     if(!title || !date || !Number.isInteger(duration) || duration<1 || duration>600){errorBox.textContent='Vérifie le nom, la date et la durée de ta séance.';return;}
     const {data:{user:current},error:authError}=await supabase.auth.getUser();
     if(authError || !current){errorBox.textContent='Ta session a expiré. Reconnecte-toi.';return;}
