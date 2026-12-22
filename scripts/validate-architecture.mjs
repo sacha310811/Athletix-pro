@@ -22,7 +22,7 @@ const registry = createModuleRegistry();
 registry.register({ id: 'sports', name: 'Sports', capabilities: ['catalog', 'catalog'] });
 assert.equal(registry.get('sports').capabilities.length, 1);
 assert.throws(() => registry.register({ id: 'sports', name: 'Duplicate', capabilities: [] }));
-assert.deepEqual(BUILT_IN_SPORTS.map(x => x.id), ['hockey', 'running', 'strength']);
+assert.deepEqual(BUILT_IN_SPORTS.map(x => x.id), ['hockey', 'running', 'strength', 'football', 'swimming', 'cycling', 'tennis', 'basketball']);
 assert.equal(createSportEntry({ id: 'swimming', name: 'Natation' }).custom, true);
 assert.throws(() => createSportEntry({ id: 'bad id', name: 'Invalid' }));
 const profileStore = createSportProfileStore(adapter);
