@@ -1,4 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
+import { mountSportPrograms, programUiStyles } from '../programs/programs-ui.js';
 
 const SUPABASE_URL = 'https://hvwrclmmytxhgasypncx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_TkxxTvunSuu9yydx9j292A_97RhC1fR';
@@ -120,6 +121,8 @@ async function loadGenericSportHistory(sportId) {
 function applySportConfiguration(sportRows, primarySportId) {
   const rows = sportRows || [];
   sports = rows;
+  programUiStyles();
+  mountSportPrograms({supabase,user,sports:rows,profile,sportNames,dayOptions});
   const ids = new Set(rows.map(x => x.sport_id));
   const strength = ids.has('strength');
   const running = ids.has('running');
