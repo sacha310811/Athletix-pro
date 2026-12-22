@@ -998,6 +998,18 @@ function toggleMainMenu(force){
  backdrop.classList.toggle('hide',!open);
  document.body.style.overflow=open?'hidden':'';
 }
+function scrollAthletixPageTop(){
+ const reset=()=>{
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+  const root=document.scrollingElement;
+  if(root)root.scrollTop=0;
+  document.documentElement.scrollTop=0;
+  document.body.scrollTop=0;
+ };
+ if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur?.();
+ reset();
+ requestAnimationFrame(()=>{reset();requestAnimationFrame(reset)});
+}
 function go(id){
  if(['home','strength','workout'].includes(id))window.athletixCurrentSportId='strength';
  else if(id==='running'||id==='hockey')window.athletixCurrentSportId=id;
@@ -1013,7 +1025,7 @@ function go(id){
  document.getElementById('menuHockey')?.classList.toggle('active',activeSport==='hockey');
  document.querySelectorAll('#apOtherSportsMenu [data-sport-id]').forEach(button=>button.classList.toggle('active',button.dataset.sportId===activeSport));
  render();if(id==='library')renderLibrary();if(runningMode)renderRun?.();if(hockeyMode)renderHockey();if(id==='bodymetrics')renderBodyMeasurements();
- window.scrollTo(0,0);
+ scrollAthletixPageTop();
 }
 let guided=null,guidedTimerHandle=null,guidedSeconds=60,sessionClockHandle=null;
 function beginPlanned(name){document.getElementById('sessionType').value=name;go('workout');startGuidedSession(name)}
