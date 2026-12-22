@@ -19,7 +19,7 @@ function renderSportDashboard(sportRows, primarySportId) {
   if (!home) return;
   let panel = $('apSportDashboard');
   if (!panel) {
-    panel = document.createElement('section');
+    panel = document.createElement('div');
     panel.id = 'apSportDashboard';
     panel.className = 'ap-sport-dashboard';
     const welcome = home.querySelector('.home-welcome');
@@ -90,7 +90,7 @@ function injectStyles() {
   .ap-progress{height:6px;border-radius:9px;background:#29292f;margin:20px 0;overflow:hidden}.ap-progress span{display:block;height:100%;background:linear-gradient(90deg,#ff3038,#ff777d);transition:width .2s}
   .ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 18px}
   .ap-option{display:flex;align-items:center;gap:9px;border:1px solid #45454d;background:#111114;border-radius:12px;padding:12px;min-height:48px;color:#f5f5f6;font-size:13px}
-  .ap-option:has(input:checked){border-color:#54c9c6;background:#301317}.ap-option input{accent-color:#ff3038;width:17px;height:17px;flex:0 0 17px}
+  .ap-option:has(input:checked){border-color:#ff3038;background:#301317}.ap-option input{accent-color:#ff3038;width:17px;height:17px;flex:0 0 17px}
   .ap-field{display:block;margin:15px 0 6px;font-size:12px;font-weight:700;color:#e4e4e7}.ap-input,.ap-select,.ap-text{width:100%;padding:12px 13px;border:1px solid #45454d;border-radius:11px;background:#09090b;color:#fff;font:inherit}
   .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#ff3038,#ff777d);color:#ffffff}.ap-secondary{background:#29292f;color:#f5f5f6;border:1px solid #45454d}.ap-danger{background:#301317;color:#ffdce1;border:1px solid #713039}
   .ap-section{border-top:1px solid #333338;padding-top:18px;margin-top:18px}.ap-alert{display:none;background:#301317;border:1px solid #713039;border-radius:11px;padding:11px;margin:12px 0;color:#ffe5e7;font-size:13px}.ap-alert.show{display:block}
