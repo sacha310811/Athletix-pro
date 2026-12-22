@@ -170,7 +170,8 @@ async function planNextTwoWeeks(sportId,button) {
   let rows;
   try {
     rows=buildMultisportPlannedSessionRows({
-      programs,userId:config.user.id,startDate,days:14,maxSessionsPerWeek:6,\n      availableDays:[...new Set((config.sports||[]).flatMap(row=>row.availability?.days||config.profile?.preferences?.weeklyAvailability||[]))]
+      programs,userId:config.user.id,startDate,days:14,maxSessionsPerWeek:6,
+      availableDays:[...new Set((config.sports||[]).flatMap(row=>row.availability?.days||config.profile?.preferences?.weeklyAvailability||[]))]
     });
   } catch(error) {
     if(message)message.textContent=error.message;
