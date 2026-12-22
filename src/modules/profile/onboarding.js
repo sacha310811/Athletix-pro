@@ -13,21 +13,48 @@ const equipmentOptions = ['Salle de sport', 'Haltères', 'Élastiques', 'Poids d
 const dayOptions = [['monday','Lundi'],['tuesday','Mardi'],['wednesday','Mercredi'],['thursday','Jeudi'],['friday','Vendredi'],['saturday','Samedi'],['sunday','Dimanche']];
 let user = null, profile = null, sports = [], busy = false;
 
+
+function applySportConfiguration(sportRows, primarySportId) {
+  const ids = new Set((sportRows || []).map(x => x.sport_id));
+  const strength = ids.has('strength');
+  const running = ids.has('running');
+  const hockey = ids.has('hockey');
+  const menuStrength = $('menuStrength'), menuRunning = $('menuRunning'), menuHockey = $('menuHockey');
+  if (menuStrength) menuStrength.hidden = !strength;
+  if (menuRunning) menuRunning.hidden = !running;
+  if (menuHockey) menuHockey.hidden = !hockey;
+  // Hide unsupported sport-specific destinations rather than showing an unrelated module.
+  const primary = primarySportId || (sportRows || []).find(x => x.is_primary)?.sport_id || (sportRows || [])[0]?.sport_id;
+  if (primary === 'running' && running) window.selectAthletixMode?.('running');
+  else if (primary === 'hockey' && hockey) { window.go?.('hockey'); }
+  else if (strength) window.go?.('home');
+  // The shared tools remain available for every profile.
+  document.querySelectorAll('#mainMenu .menu-choice').forEach(button => {
+    if (['menuStrength','menuRunning','menuHockey','apSettingsButton'].includes(button.id)) return;
+    button.hidden = false;
+  });
+}
+window.selectAthletixMode = function(mode) {
+  window.toggleMainMenu?.(false);
+  if (mode === 'running') window.go?.('running');
+  else if (mode === 'strength') window.go?.('home');
+};
+
 function injectStyles() {
   if ($('athProProfileStyles')) return;
   const style = document.createElement('style'); style.id = 'athProProfileStyles';
   style.textContent = `
-  .ap-overlay{position:fixed;inset:0;z-index:10000;background:rgba(5,9,17,.97);overflow:auto;padding:22px 14px;color:#f4f7fb;font:15px/1.5 system-ui,sans-serif}
-  .ap-shell{width:min(100%,760px);margin:18px auto 50px}.ap-card{background:#111b2c;border:1px solid #293b56;border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 20px 70px #0008}
-  .ap-kicker{color:#56d4d0;font-size:11px;font-weight:800;letter-spacing:1.5px}.ap-title{font-size:clamp(25px,5vw,34px);line-height:1.15;margin:7px 0}.ap-muted{color:#9eafc6;font-size:13px}
-  .ap-progress{height:6px;border-radius:9px;background:#24344b;margin:20px 0;overflow:hidden}.ap-progress span{display:block;height:100%;background:linear-gradient(90deg,#4e8cff,#49d4d0);transition:width .2s}
+  .ap-overlay{position:fixed;inset:0;z-index:10000;background:rgba(9,9,11,.97);overflow:auto;padding:22px 14px;color:#f5f5f6;font:15px/1.5 system-ui,sans-serif}
+  .ap-shell{width:min(100%,760px);margin:18px auto 50px}.ap-card{background:#151518;border:1px solid #333338;border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 20px 70px #0008}
+  .ap-kicker{color:#ff555c;font-size:11px;font-weight:800;letter-spacing:1.5px}.ap-title{font-size:clamp(25px,5vw,34px);line-height:1.15;margin:7px 0}.ap-muted{color:#a1a1aa;font-size:13px}
+  .ap-progress{height:6px;border-radius:9px;background:#29292f;margin:20px 0;overflow:hidden}.ap-progress span{display:block;height:100%;background:linear-gradient(90deg,#ff3038,#ff777d);transition:width .2s}
   .ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 18px}
-  .ap-option{display:flex;align-items:center;gap:9px;border:1px solid #31445f;background:#0b1423;border-radius:12px;padding:12px;min-height:48px;color:#e8eff8;font-size:13px}
-  .ap-option:has(input:checked){border-color:#54c9c6;background:#15303a}.ap-option input{accent-color:#50d2ce;width:17px;height:17px;flex:0 0 17px}
-  .ap-field{display:block;margin:15px 0 6px;font-size:12px;font-weight:700;color:#d9e5f4}.ap-input,.ap-select,.ap-text{width:100%;padding:12px 13px;border:1px solid #31445f;border-radius:11px;background:#091322;color:#fff;font:inherit}
-  .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#4e8cff,#49d4d0);color:#07101e}.ap-secondary{background:#24344b;color:#e8f1ff;border:1px solid #3b506d}.ap-danger{background:#3a202a;color:#ffdce1;border:1px solid #71404d}
-  .ap-section{border-top:1px solid #293b56;padding-top:18px;margin-top:18px}.ap-alert{display:none;background:#3a202a;border:1px solid #71404d;border-radius:11px;padding:11px;margin:12px 0;color:#ffe0e4;font-size:13px}.ap-alert.show{display:block}
-  .ap-pill{display:inline-flex;padding:5px 9px;border-radius:20px;background:#20374c;color:#b9e8e4;font-size:11px;margin:3px}
+  .ap-option{display:flex;align-items:center;gap:9px;border:1px solid #45454d;background:#111114;border-radius:12px;padding:12px;min-height:48px;color:#f5f5f6;font-size:13px}
+  .ap-option:has(input:checked){border-color:#54c9c6;background:#301317}.ap-option input{accent-color:#ff555c;width:17px;height:17px;flex:0 0 17px}
+  .ap-field{display:block;margin:15px 0 6px;font-size:12px;font-weight:700;color:#e4e4e7}.ap-input,.ap-select,.ap-text{width:100%;padding:12px 13px;border:1px solid #45454d;border-radius:11px;background:#09090b;color:#fff;font:inherit}
+  .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#ff3038,#ff777d);color:#ffffff}.ap-secondary{background:#29292f;color:#e8f1ff;border:1px solid #3b506d}.ap-danger{background:#301317;color:#ffdce1;border:1px solid #713039}
+  .ap-section{border-top:1px solid #333338;padding-top:18px;margin-top:18px}.ap-alert{display:none;background:#301317;border:1px solid #713039;border-radius:11px;padding:11px;margin:12px 0;color:#ffe5e7;font-size:13px}.ap-alert.show{display:block}
+  .ap-pill{display:inline-flex;padding:5px 9px;border-radius:20px;background:#301317;color:#ffb5b8;font-size:11px;margin:3px}
   body.ap-lock{overflow:hidden}
   `;
   document.head.append(style);
@@ -134,7 +161,7 @@ function buildQuestionnaire(existing = {}) {
       if(sportError) throw sportError;
       await supabase.auth.updateUser({data:{display_name:displayName}});
       profile={onboarding_completed:true,display_name:displayName,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}};
-      closeOverlay(root); addSettingsEntry(); setWelcomeName(displayName);
+      closeOverlay(root); addSettingsEntry(); setWelcomeName(displayName); applySportConfiguration(selected, primary);
     } catch(error) {
       showMessage(root,error.message || 'Impossible d’enregistrer le profil. Réessaie.');
       $('apSave').disabled=false; $('apSave').textContent='Enregistrer mon profil';
@@ -202,6 +229,6 @@ async function start() {
   if(!profile.onboarding_completed){
     const {data:s}=await supabase.from('user_sports').select('*').eq('user_id',user.id);
     buildQuestionnaire({preferences:profile.preferences,sports:s||[]});
-  } else {setWelcomeName(profile.display_name||user.user_metadata?.display_name||'');addSettingsEntry();}
+  } else {setWelcomeName(profile.display_name||user.user_metadata?.display_name||'');addSettingsEntry(); const {data:s}=await supabase.from('user_sports').select('*').eq('user_id',user.id); applySportConfiguration(s||[],profile.preferences?.primarySportId);}
 }
 start().catch(error=>console.error('Initialisation ATHLETIX PRO',error));
