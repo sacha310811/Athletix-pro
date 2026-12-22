@@ -5,6 +5,7 @@ on:
     branches:
       - android-migration
       - athletix-5-1-10k-40min
+      - dev/navigation-unifiee
   workflow_dispatch:
 
 permissions:
