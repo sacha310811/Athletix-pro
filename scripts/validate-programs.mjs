@@ -70,6 +70,19 @@ assert.ok(!blocked.some(row=>row.scheduled_for==='2026-12-21'),'Une séance term
 assert.ok(!blocked.some(row=>row.program_id==='running-1'&&row.scheduled_for==='2026-12-22'),'Une date déjà annulée pour ce programme ne doit pas être réutilisée');
 assert.equal(new Set(blocked.map(row=>row.scheduled_for)).size,blocked.length);
 
+const perSportDays = buildMultisportPlannedSessionRows({
+ userId:'user-1',startDate:multisportStart,days:7,
+ availableDays:['monday','tuesday'],
+ sportAvailableDays:{strength:['monday'],running:['tuesday']},
+ programs:[
+  {id:'strength-days',sport_id:'strength',program_data:{sessions:[{day:'monday',title:'Musculation',focus:'Technique',duration_minutes:30}]}},
+  {id:'running-days',sport_id:'running',program_data:{sessions:[{day:'monday',title:'Course',focus:'Endurance',duration_minutes:25}]}}
+ ]
+});
+assert.equal(perSportDays.length,2,'Les deux sports doivent pouvoir être planifiés sur leurs jours respectifs');
+assert.ok(perSportDays.every(row=>row.sport_id==='strength'?row.scheduled_for==='2026-12-21':row.scheduled_for==='2026-12-22'),'Chaque sport doit respecter exclusivement ses jours sélectionnés');
+assert.equal(new Set(perSportDays.map(row=>row.scheduled_for)).size,2,'Les sports ne doivent jamais partager une date');
+
 
 const start = new Date(2026,11,22,12);
 const schedule = [
