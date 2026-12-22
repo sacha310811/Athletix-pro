@@ -36,7 +36,7 @@ function renderSportDashboard(sportRows, primarySportId) {
     const destination = id === 'strength' ? 'strength' : id === 'running' ? 'running' : id === 'hockey' ? 'hockey' : '';
     const action = destination
       ? '<button type="button" class="ap-sport-open" data-open-sport="'+destination+'">Ouvrir mon espace <span>→</span></button>'
-      : '<span class="ap-sport-status">Profil configuré · espace dédié à venir</span>';
+      : '<button type="button" class="ap-sport-open" data-open-generic="'+escapeHtml(id)+'">Ouvrir mon espace <span>→</span></button>';
     return '<article class="ap-sport-card'+(id===primary?' is-primary':'')+'">'+
       '<div class="ap-sport-card-top"><b>'+escapeHtml(label)+'</b>'+(id===primary?'<span class="ap-sport-primary">SPORT PRINCIPAL</span>':'')+'</div>'+
       '<p class="ap-sport-meta">'+escapeHtml(row.position || 'Discipline enregistrée')+' · '+escapeHtml(levelNames[row.experience_level] || 'Niveau non précisé')+'</p>'+
@@ -51,6 +51,52 @@ function renderSportDashboard(sportRows, primarySportId) {
     else if (id === 'hockey') { window.toggleMainMenu?.(false); window.go?.('hockey'); }
     else { window.toggleMainMenu?.(false); window.go?.('home'); }
   }));
+  panel.querySelectorAll('[data-open-generic]').forEach(button => button.addEventListener('click', () => openGenericSport(button.dataset.openGeneric)));
+}
+function openGenericSport(sportId) {
+  const row = sports.find(x => x.sport_id === sportId) || null;
+  const custom = profile?.preferences?.customSports || [];
+  const name = sportNames[sportId] || custom.find(x => x.id === sportId)?.name || sportId;
+  let section = $('apGenericSport');
+  if (!section) {
+    section = document.createElement('section');
+    section.id = 'apGenericSport';
+    section.className = 'hide';
+    document.querySelector('main')?.append(section);
+  }
+  const level = {beginner:'Débutant',intermediate:'Intermédiaire',advanced:'Avancé',returning:'Reprise'}[row?.experience_level] || 'Non précisé';
+  const goals = (row?.goals || []).map(escapeHtml).join(' · ') || 'À définir';
+  section.innerHTML = '<div class="ap-generic-head"><button type="button" class="ap-btn ap-secondary" id="apGenericBack">← Accueil</button><div class="ap-kicker">ATHLETIX PRO · ESPACE SPORTIF</div><h1 class="ap-title">'+escapeHtml(name)+'</h1><p class="ap-muted">Un espace dédié pour noter tes séances et suivre ton historique.</p></div>'+
+    '<div class="ap-generic-profile"><b>Mon profil</b><p>Spécialité : '+escapeHtml(row?.position || 'Non précisée')+' · Niveau : '+level+'</p><p>Objectifs : '+goals+'</p></div>'+
+    '<div class="ap-card"><div class="ap-kicker">NOUVELLE ACTIVITÉ</div><h2>Enregistrer une séance</h2><label class="ap-field" for="apGenericTitle">Nom de la séance</label><input class="ap-input" id="apGenericTitle" maxlength="80" placeholder="Ex. entraînement technique">'+
+    '<label class="ap-field" for="apGenericDate">Date</label><input class="ap-input" id="apGenericDate" type="date" value="'+new Date().toISOString().slice(0,10)+'">'+
+    '<label class="ap-field" for="apGenericDuration">Durée (minutes)</label><input class="ap-input" id="apGenericDuration" type="number" min="1" max="600" value="60">'+
+    '<label class="ap-field" for="apGenericNotes">Notes</label><textarea class="ap-text" id="apGenericNotes" rows="3" maxlength="1000" placeholder="Ce que tu as travaillé, ton ressenti…"></textarea>'+
+    '<div id="apGenericError" class="ap-alert"></div><div class="ap-actions"><button type="button" class="ap-btn ap-primary" id="apGenericSave">Enregistrer la séance</button></div></div>'+
+    '<div class="ap-card"><div class="ap-kicker">HISTORIQUE</div><h2>Mes dernières séances</h2><div id="apGenericHistory" class="ap-generic-history">Chargement…</div></div>';
+  $('apGenericBack').addEventListener('click',()=>window.go?.('home'));
+  $('apGenericSave').addEventListener('click',async()=>{
+    const title=$('apGenericTitle').value.trim(), date=$('apGenericDate').value, duration=Number($('apGenericDuration').value), notes=$('apGenericNotes').value.trim();
+    const errorBox=$('apGenericError'); errorBox.textContent='';
+    if(!title || !date || !Number.isInteger(duration) || duration<1 || duration>600){errorBox.textContent='Vérifie le nom, la date et la durée de ta séance.';return;}
+    const {data:{user:current},error:authError}=await supabase.auth.getUser();
+    if(authError || !current){errorBox.textContent='Ta session a expiré. Reconnecte-toi.';return;}
+    const {error}=await supabase.from('training_sessions').insert({user_id:current.id,sport_id:sportId,session_type:'sport',title,started_at:new Date(date+'T12:00:00').toISOString(),duration,notes,session_data:{source:'generic_sport_workspace'}});
+    if(error){errorBox.textContent='Enregistrement impossible : '+error.message;return;}
+    $('apGenericTitle').value='';$('apGenericNotes').value='';
+    loadGenericSportHistory(sportId);
+  });
+  window.toggleMainMenu?.(false);
+  window.go?.('apGenericSport');
+  loadGenericSportHistory(sportId);
+}
+async function loadGenericSportHistory(sportId) {
+  const target=$('apGenericHistory'); if(!target)return;
+  const {data:{user:current}}=await supabase.auth.getUser();
+  if(!current){target.textContent='Reconnecte-toi pour consulter ton historique.';return;}
+  const {data,error}=await supabase.from('training_sessions').select('id,title,started_at,duration,notes').eq('user_id',current.id).eq('sport_id',sportId).order('started_at',{ascending:false}).limit(12);
+  if(error){target.textContent='Impossible de charger l’historique.';return;}
+  target.innerHTML=data?.length?data.map(x=>'<article class="ap-generic-history-item"><b>'+escapeHtml(x.title)+'</b><span>'+new Date(x.started_at).toLocaleDateString('fr-BE')+' · '+Number(x.duration||0)+' min</span><p>'+escapeHtml(x.notes||'')+'</p></article>').join(''):'Aucune séance enregistrée pour le moment.';
 }
 function applySportConfiguration(sportRows, primarySportId) {
   const rows = sportRows || [];
@@ -95,6 +141,7 @@ function injectStyles() {
   .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#ff3038,#ff777d);color:#ffffff}.ap-secondary{background:#29292f;color:#f5f5f6;border:1px solid #45454d}.ap-danger{background:#301317;color:#ffdce1;border:1px solid #713039}
   .ap-section{border-top:1px solid #333338;padding-top:18px;margin-top:18px}.ap-alert{display:none;background:#301317;border:1px solid #713039;border-radius:11px;padding:11px;margin:12px 0;color:#ffe5e7;font-size:13px}.ap-alert.show{display:block}
   .ap-pill{display:inline-flex;padding:5px 9px;border-radius:20px;background:#301317;color:#ffb5b8;font-size:11px;margin:3px}
+  .ap-generic-head{margin:8px 0 16px}.ap-generic-head h1{margin-top:8px}.ap-generic-profile,.ap-generic-history-item{background:#151518;border:1px solid #333338;border-radius:14px;padding:14px;margin:10px 0}.ap-generic-profile p,.ap-generic-history-item p{color:#a1a1aa;font-size:12px;margin:7px 0 0}.ap-generic-history-item{display:flex;flex-direction:column;gap:4px}.ap-generic-history-item span{font-size:11px;color:#ff858a}
   .ap-sport-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0}.ap-sport-setting-card{background:#111114;border:1px solid #38383f;border-radius:14px;padding:13px}.ap-sport-setting-card.is-primary{border-color:#ff3038}.ap-sport-setting-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.ap-sport-setting-head span{font-size:9px;letter-spacing:.6px;color:#ffb5b8;background:#301317;border-radius:20px;padding:4px 7px}.ap-sport-setting-card p{font-size:12px;color:#b8b8c0;margin:8px 0}
   .ap-sport-dashboard{margin:18px 0 24px}.ap-sport-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 12px}.ap-sport-heading h2{margin:3px 0;font-size:21px}.ap-sport-count{font-size:11px;color:#a1a1aa;background:#29292f;border:1px solid #45454d;border-radius:20px;padding:5px 9px;white-space:nowrap}.ap-sport-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.ap-sport-card{background:#151518;border:1px solid #333338;border-radius:16px;padding:15px;min-width:0}.ap-sport-card.is-primary{border-color:#ff3038;box-shadow:inset 0 0 0 1px #ff3038}.ap-sport-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.ap-sport-card-top b{font-size:16px}.ap-sport-primary{font-size:9px;letter-spacing:.7px;color:#ffb5b8;background:#301317;border-radius:20px;padding:4px 7px}.ap-sport-meta{color:#a1a1aa;font-size:12px;margin:7px 0}.ap-sport-goals{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.ap-sport-goals span{font-size:10px;color:#e4e4e7;background:#29292f;border-radius:20px;padding:5px 8px}.ap-sport-open{width:100%;margin-top:8px;border:0;border-radius:10px;padding:10px 12px;background:#301317;color:#ffb5b8;font-weight:750;text-align:left;cursor:pointer}.ap-sport-open span{float:right}.ap-sport-status{display:block;color:#a1a1aa;font-size:11px;margin-top:12px}
   body.ap-lock{overflow:hidden}
