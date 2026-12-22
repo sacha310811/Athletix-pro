@@ -1,0 +1,207 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
+
+const SUPABASE_URL = 'https://hvwrclmmytxhgasypncx.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_TkxxTvunSuu9yydx9j292A_97RhC1fR';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+});
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sportNames = { hockey: 'Hockey', running: 'Course à pied', strength: 'Renforcement', football: 'Football', swimming: 'Natation', cycling: 'Cyclisme', tennis: 'Tennis', basketball: 'Basketball' };
+const goalOptions = ['Force', 'Vitesse', 'Endurance', 'Technique', 'Mobilité', 'Condition physique', 'Préparation à une compétition', 'Régularité'];
+const equipmentOptions = ['Salle de sport', 'Haltères', 'Élastiques', 'Poids du corps', 'Terrain / stade', 'Vélo', 'Tapis de course', 'Aucun matériel'];
+const dayOptions = [['monday','Lundi'],['tuesday','Mardi'],['wednesday','Mercredi'],['thursday','Jeudi'],['friday','Vendredi'],['saturday','Samedi'],['sunday','Dimanche']];
+let user = null, profile = null, sports = [], busy = false;
+
+function injectStyles() {
+  if ($('athProProfileStyles')) return;
+  const style = document.createElement('style'); style.id = 'athProProfileStyles';
+  style.textContent = `
+  .ap-overlay{position:fixed;inset:0;z-index:10000;background:rgba(5,9,17,.97);overflow:auto;padding:22px 14px;color:#f4f7fb;font:15px/1.5 system-ui,sans-serif}
+  .ap-shell{width:min(100%,760px);margin:18px auto 50px}.ap-card{background:#111b2c;border:1px solid #293b56;border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 20px 70px #0008}
+  .ap-kicker{color:#56d4d0;font-size:11px;font-weight:800;letter-spacing:1.5px}.ap-title{font-size:clamp(25px,5vw,34px);line-height:1.15;margin:7px 0}.ap-muted{color:#9eafc6;font-size:13px}
+  .ap-progress{height:6px;border-radius:9px;background:#24344b;margin:20px 0;overflow:hidden}.ap-progress span{display:block;height:100%;background:linear-gradient(90deg,#4e8cff,#49d4d0);transition:width .2s}
+  .ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 18px}
+  .ap-option{display:flex;align-items:center;gap:9px;border:1px solid #31445f;background:#0b1423;border-radius:12px;padding:12px;min-height:48px;color:#e8eff8;font-size:13px}
+  .ap-option:has(input:checked){border-color:#54c9c6;background:#15303a}.ap-option input{accent-color:#50d2ce;width:17px;height:17px;flex:0 0 17px}
+  .ap-field{display:block;margin:15px 0 6px;font-size:12px;font-weight:700;color:#d9e5f4}.ap-input,.ap-select,.ap-text{width:100%;padding:12px 13px;border:1px solid #31445f;border-radius:11px;background:#091322;color:#fff;font:inherit}
+  .ap-actions{display:flex;gap:10px;justify-content:space-between;margin-top:24px;flex-wrap:wrap}.ap-btn{border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer}.ap-primary{background:linear-gradient(100deg,#4e8cff,#49d4d0);color:#07101e}.ap-secondary{background:#24344b;color:#e8f1ff;border:1px solid #3b506d}.ap-danger{background:#3a202a;color:#ffdce1;border:1px solid #71404d}
+  .ap-section{border-top:1px solid #293b56;padding-top:18px;margin-top:18px}.ap-alert{display:none;background:#3a202a;border:1px solid #71404d;border-radius:11px;padding:11px;margin:12px 0;color:#ffe0e4;font-size:13px}.ap-alert.show{display:block}
+  .ap-pill{display:inline-flex;padding:5px 9px;border-radius:20px;background:#20374c;color:#b9e8e4;font-size:11px;margin:3px}
+  body.ap-lock{overflow:hidden}
+  `;
+  document.head.append(style);
+}
+function makeOverlay(id, html) {
+  $(id)?.remove();
+  const node = document.createElement('div'); node.id = id; node.className = 'ap-overlay'; node.innerHTML = html; document.body.append(node); document.body.classList.add('ap-lock'); return node;
+}
+function showMessage(node, text) { const alert = node.querySelector('.ap-alert'); if (alert) { alert.textContent = text; alert.classList.add('show'); } }
+function selectedValues(root, name) { return [...root.querySelectorAll(`input[name="${name}"]:checked`)].map(el => el.value); }
+function checkboxGroup(items, name, selected = []) {
+  return items.map(item => {
+    const value = Array.isArray(item) ? item[0] : item, label = Array.isArray(item) ? item[1] : item;
+    return `<label class="ap-option"><input type="checkbox" name="${name}" value="${escapeHtml(value)}" ${selected.includes(value)?'checked':''}><span>${escapeHtml(label)}</span></label>`;
+  }).join('');
+}
+function buildQuestionnaire(existing = {}) {
+  const prefs = existing.preferences || {};
+  const oldSports = Array.isArray(existing.sports) ? existing.sports : [];
+  const chosen = oldSports.map(x => x.sport_id);
+  const known = Object.keys(sportNames);
+  const allSports = [...known.map(id => [id,sportNames[id]]), ...(prefs.customSports || []).map(x => [x.id,x.name])];
+  const root = makeOverlay('athProOnboarding', `
+  <div class="ap-shell"><div class="ap-card">
+   <div class="ap-kicker">CONFIGURATION PERSONNELLE · ATHLETIX PRO</div><h1 class="ap-title">Construisons ton espace sportif.</h1>
+   <p class="ap-muted">Quelques questions pour adapter tes modules, tes objectifs et ton planning. Tu pourras tout modifier plus tard dans Paramètres.</p>
+   <div class="ap-progress"><span id="apProgress" style="width:25%"></span></div><div id="apError" class="ap-alert"></div>
+   <form id="apOnboardingForm">
+    <section data-step="0"><h2>1. Quels sports pratiques-tu ?</h2><p class="ap-muted">Tu peux en choisir plusieurs. Le premier sera ton sport principal.</p>
+     <div class="ap-grid">${checkboxGroup(allSports,'sports',chosen)}</div>
+     <label class="ap-field" for="apCustomSport">Ajouter un sport personnalisé</label><div style="display:flex;gap:8px"><input class="ap-input" id="apCustomSport" maxlength="40" placeholder="Ex. volley, escalade…"><button class="ap-btn ap-secondary" type="button" id="apAddSport">Ajouter</button></div>
+     <div id="apCustomList"></div>
+    </section>
+    <section data-step="1" hidden><h2>2. Ton profil sportif</h2>
+     <label class="ap-field" for="apPrimary">Sport principal</label><select class="ap-select" id="apPrimary" required></select>
+     <label class="ap-field" for="apPosition">Poste ou spécialité (facultatif)</label><input class="ap-input" id="apPosition" maxlength="50" placeholder="Ex. défenseur, gardien, 10 km…">
+     <label class="ap-field" for="apExperience">Ton expérience</label><select class="ap-select" id="apExperience"><option value="beginner">Débutant</option><option value="intermediate">Intermédiaire</option><option value="advanced">Avancé</option><option value="returning">Reprise</option></select>
+     <label class="ap-field">Tes objectifs</label><div class="ap-grid">${checkboxGroup(goalOptions,'goals',prefs.goals || [])}</div>
+    </section>
+    <section data-step="2" hidden><h2>3. Ton organisation</h2><label class="ap-field">Quels jours es-tu généralement disponible ?</label><div class="ap-grid">${checkboxGroup(dayOptions,'days',prefs.weeklyAvailability || [])}</div>
+     <label class="ap-field" for="apDuration">Durée habituelle souhaitée</label><select class="ap-select" id="apDuration"><option value="30">Environ 30 minutes</option><option value="45" selected>Environ 45 minutes</option><option value="60">Environ 1 heure</option><option value="75">75 minutes ou plus</option><option value="flexible">Variable</option></select>
+     <label class="ap-field">Matériel disponible</label><div class="ap-grid">${checkboxGroup(equipmentOptions,'equipment',prefs.equipment || [])}</div>
+    </section>
+    <section data-step="3" hidden><h2>4. Vérifie ton profil</h2><p class="ap-muted">Tes réponses serviront à configurer ton espace. Les informations de santé ne sont pas demandées ici.</p><div id="apSummary" class="ap-section"></div>
+     <label class="ap-field" for="apDisplayName">Nom affiché</label><input class="ap-input" id="apDisplayName" maxlength="60" value="${escapeHtml(user?.user_metadata?.display_name || '')}" required>
+    </section>
+    <div class="ap-actions"><button type="button" id="apBack" class="ap-btn ap-secondary" hidden>Retour</button><span style="flex:1"></span><button type="button" id="apNext" class="ap-btn ap-primary">Continuer</button><button type="submit" id="apSave" class="ap-btn ap-primary" hidden>Enregistrer mon profil</button></div>
+   </form>
+  </div></div>`);
+  let step = 0, customSports = [...(prefs.customSports || [])];
+  const sections = [...root.querySelectorAll('[data-step]')];
+  const updatePrimary = () => {
+    const ids = selectedValues(root,'sports');
+    const select = $('apPrimary');
+    const old = select.value;
+    select.innerHTML = ids.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(allSports.find(x=>x[0]===id)?.[1] || customSports.find(x=>x.id===id)?.name || id)}</option>`).join('');
+    if (ids.includes(old)) select.value = old;
+    if (ids.length && !select.value) select.value = ids[0];
+  };
+  const renderCustom = () => {
+    const box = $('apCustomList'); if (box) box.innerHTML = customSports.map(x=>`<span class="ap-pill">${escapeHtml(x.name)}</span>`).join('');
+  };
+  root.querySelectorAll('input[name="sports"]').forEach(el => el.addEventListener('change', updatePrimary));
+  $('apAddSport').addEventListener('click', () => {
+    const input = $('apCustomSport'), name = input.value.trim();
+    if (name.length < 2) return;
+    let id = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,28);
+    if (!id) id = 'custom-sport';
+    if (allSports.some(x=>x[0]===id) || customSports.some(x=>x.id===id)) return showMessage(root,'Ce sport existe déjà dans la liste.');
+    customSports.push({id,name}); allSports.push([id,name]);
+    const holder = root.querySelector('section[data-step="0"] .ap-grid');
+    holder.insertAdjacentHTML('beforeend',checkboxGroup([[id,name]],'sports',[id]));
+    holder.lastElementChild.querySelector('input').addEventListener('change',updatePrimary);
+    input.value=''; updatePrimary(); renderCustom();
+  });
+  const renderStep = () => {
+    sections.forEach((section,i)=>section.hidden=i!==step);
+    $('apProgress').style.width=((step+1)*25)+'%';
+    $('apBack').hidden=step===0; $('apNext').hidden=step===3; $('apSave').hidden=step!==3;
+    if(step===3) {
+      const ids=selectedValues(root,'sports'),names=ids.map(id=>allSports.find(x=>x[0]===id)?.[1]||customSports.find(x=>x.id===id)?.name||id);
+      $('apSummary').innerHTML='<p><b>Sports :</b> '+names.map(escapeHtml).join(', ')+'</p><p><b>Objectifs :</b> '+selectedValues(root,'goals').map(escapeHtml).join(', ')+'</p><p><b>Disponibilités :</b> '+selectedValues(root,'days').map(x=>dayOptions.find(d=>d[0]===x)?.[1]||x).join(', ')+'</p>';
+    }
+  };
+  $('apNext').addEventListener('click',()=>{
+    if(step===0 && !selectedValues(root,'sports').length) return showMessage(root,'Choisis au moins un sport pour continuer.');
+    if(step===1 && !selectedValues(root,'goals').length) return showMessage(root,'Choisis au moins un objectif.');
+    if(step===2 && !selectedValues(root,'days').length) return showMessage(root,'Sélectionne au moins un jour disponible.');
+    step=Math.min(3,step+1); renderStep();
+  });
+  $('apBack').addEventListener('click',()=>{step=Math.max(0,step-1);renderStep()});
+  root.querySelector('#apOnboardingForm').addEventListener('submit',async e=>{
+    e.preventDefault(); if(busy)return; busy=true; $('apSave').disabled=true; $('apSave').textContent='Enregistrement…';
+    try {
+      const ids=selectedValues(root,'sports'), primary=$('apPrimary').value, goals=selectedValues(root,'goals'), days=selectedValues(root,'days'), equipment=selectedValues(root,'equipment');
+      const displayName=$('apDisplayName').value.trim();
+      if(!displayName) throw new Error('Entre un nom affiché.');
+      const selected=ids.map(id=>({sport_id:id,is_primary:id===primary,discipline:id==='running'?'running':null,position:$('apPosition').value.trim()||null,experience_level:$('apExperience').value,goals,equipment,availability:{days}}));
+      const {error:profileError}=await supabase.from('profiles').upsert({user_id:user.id,display_name:displayName,onboarding_completed:true,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}}, {onConflict:'user_id'});
+      if(profileError) throw profileError;
+      const {error:deleteError}=await supabase.from('user_sports').delete().eq('user_id',user.id);
+      if(deleteError) throw deleteError;
+      const {error:sportError}=await supabase.from('user_sports').insert(selected);
+      if(sportError) throw sportError;
+      await supabase.auth.updateUser({data:{display_name:displayName}});
+      profile={onboarding_completed:true,display_name:displayName,preferences:{goals,weeklyAvailability:days,equipment,sessionDuration:$('apDuration').value,customSports,primarySportId:primary}};
+      closeOverlay(root); addSettingsEntry(); setWelcomeName(displayName);
+    } catch(error) {
+      showMessage(root,error.message || 'Impossible d’enregistrer le profil. Réessaie.');
+      $('apSave').disabled=false; $('apSave').textContent='Enregistrer mon profil';
+    } finally {busy=false;}
+  });
+  updatePrimary(); renderCustom(); renderStep();
+}
+function closeOverlay(root){root.remove();document.body.classList.remove('ap-lock')}
+function setWelcomeName(name) {
+  const heading=document.querySelector('.home-welcome-copy h1');
+  if(heading) heading.innerHTML='Salut '+escapeHtml(name)+' !<br><span>On avance à ton rythme.</span>';
+}
+function addSettingsEntry() {
+  if($('apSettingsButton')) return;
+  const menu=$('mainMenu'); if(!menu)return;
+  const button=document.createElement('button'); button.id='apSettingsButton'; button.type='button'; button.className='menu-choice';
+  button.innerHTML='<span>⚙️</span><span><b>Paramètres</b><small>Compte et personnalisation</small></span>';
+  button.addEventListener('click',()=>{window.toggleMainMenu?.(false);openSettings()});
+  menu.append(button);
+  const foot=menu.querySelector('.menu-foot'); if(foot)foot.textContent='ATHLETIX PRO';
+}
+async function openSettings() {
+  const {data:{user:current},error}=await supabase.auth.getUser(); if(error||!current){location.replace('./auth.html');return;}
+  const {data:p}=await supabase.from('profiles').select('*').eq('user_id',current.id).maybeSingle();
+  const {data:s}=await supabase.from('user_sports').select('*').eq('user_id',current.id);
+  const prefs=p?.preferences||{};
+  const root=makeOverlay('athProSettings',`
+   <div class="ap-shell"><div class="ap-card"><div class="ap-kicker">ATHLETIX PRO</div><h1 class="ap-title">Paramètres</h1><p class="ap-muted">Gère ton compte et adapte ton espace sportif.</p><div id="apSettingsError" class="ap-alert"></div>
+    <div class="ap-section"><h2>Mon compte</h2><p class="ap-muted">${escapeHtml(current.email)}</p><label class="ap-field" for="apsName">Nom affiché</label><input id="apsName" class="ap-input" maxlength="60" value="${escapeHtml(p?.display_name||current.user_metadata?.display_name||'')}">
+     <label class="ap-field" for="apsPassword">Changer le mot de passe</label><input id="apsPassword" class="ap-input" type="password" minlength="10" placeholder="Nouveau mot de passe (10 caractères minimum)">
+    </div>
+    <div class="ap-section"><h2>Mes sports</h2><div class="ap-grid">${(s||[]).map(x=>`<div class="ap-option"><span>${escapeHtml(sportNames[x.sport_id]||prefs.customSports?.find(c=>c.id===x.sport_id)?.name||x.sport_id)} ${x.is_primary?'· Principal':''}</span></div>`).join('')||'<p class="ap-muted">Aucun sport enregistré.</p>'}</div>
+     <p class="ap-muted">Pour modifier les sports, les objectifs, le matériel ou les disponibilités, relance le questionnaire.</p>
+    </div>
+    <div class="ap-section"><h2>Préférences</h2><p>Durée habituelle : <b>${escapeHtml(prefs.sessionDuration||'45')} min</b></p><p>Objectifs : ${(prefs.goals||[]).map(escapeHtml).join(', ')||'Non renseignés'}</p><p>Disponibilités : ${(prefs.weeklyAvailability||[]).map(x=>dayOptions.find(d=>d[0]===x)?.[1]||x).join(', ')||'Non renseignées'}</p></div>
+    <div class="ap-actions"><button id="apsClose" class="ap-btn ap-secondary">Fermer</button><button id="apsEdit" class="ap-btn ap-secondary">Modifier mon questionnaire</button><button id="apsSave" class="ap-btn ap-primary">Enregistrer</button></div>
+    <div class="ap-section"><button id="apsLogout" class="ap-btn ap-danger">Se déconnecter</button></div>
+   </div></div>`);
+  $('apsClose').addEventListener('click',()=>{closeOverlay(root)});
+  $('apsEdit').addEventListener('click',()=>{closeOverlay(root);buildQuestionnaire({preferences:prefs,sports:s||[]})});
+  $('apsSave').addEventListener('click',async()=>{
+    const name=$('apsName').value.trim(),password=$('apsPassword').value;
+    try{
+      if(!name) throw new Error('Le nom affiché ne peut pas être vide.');
+      const {error:pe}=await supabase.from('profiles').upsert({user_id:current.id,display_name:name,onboarding_completed:true,preferences:prefs},{onConflict:'user_id'}); if(pe)throw pe;
+      const {error:ue}=await supabase.auth.updateUser({data:{display_name:name,...(password?{}:{})}}); if(ue)throw ue;
+      if(password){if(password.length<10)throw new Error('Le mot de passe doit contenir au moins 10 caractères.');const {error:pw}=await supabase.auth.updateUser({password});if(pw)throw pw;}
+      setWelcomeName(name); $('apsPassword').value=''; $('apsSave').textContent='Enregistré ✓';
+    }catch(err){showMessage(root,err.message||'Impossible d’enregistrer les modifications.')}
+  });
+  $('apsLogout').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('./auth.html')});
+}
+async function start() {
+  injectStyles();
+  const {data:{user:current},error}=await supabase.auth.getUser();
+  if(error||!current){location.replace('./auth.html');return;}
+  user=current;
+  const {data:p,error:profileError}=await supabase.from('profiles').select('*').eq('user_id',user.id).maybeSingle();
+  if(profileError){console.error('Lecture du profil ATHLETIX PRO impossible',profileError);return;}
+  if(!p){
+    const {error:insertError}=await supabase.from('profiles').insert({user_id:user.id,display_name:user.user_metadata?.display_name||null,onboarding_completed:false,preferences:{}});
+    if(insertError){console.error('Création du profil ATHLETIX PRO impossible',insertError);return;}
+    profile={onboarding_completed:false,preferences:{}};
+  } else profile=p;
+  if(!profile.onboarding_completed){
+    const {data:s}=await supabase.from('user_sports').select('*').eq('user_id',user.id);
+    buildQuestionnaire({preferences:profile.preferences,sports:s||[]});
+  } else {setWelcomeName(profile.display_name||user.user_metadata?.display_name||'');addSettingsEntry();}
+}
+start().catch(error=>console.error('Initialisation ATHLETIX PRO',error));
