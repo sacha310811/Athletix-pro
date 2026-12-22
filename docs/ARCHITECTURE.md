@@ -31,3 +31,12 @@ Faire évoluer ATHLETIX PRO vers une application multi-utilisateur et multi-spor
 - `src/core/storage.mjs` : adaptateur de stockage isolé par espace de noms.
 - `src/core/module-registry.mjs` : registre qui valide et référence les modules.
 - `src/modules/sports/catalog.mjs` : catalogue initial hockey, course et renforcement, avec ajout possible de sports personnalisés.
+
+
+## Planification et historique des séances
+- `training_programs` contient les modèles de programme actifs par sport.
+- `planned_training_sessions` contient les occurrences datées générées à partir d'un programme. Elles restent séparées des séances réellement terminées.
+- La fonction Postgres `complete_planned_training_session` réalise dans une transaction la création de l'entrée `training_sessions` et le passage de la séance planifiée à l'état terminée.
+- Les séances prévues peuvent être reportées ou annulées sans effacer l'historique.
+- Les durées de `training_sessions` sont stockées dans `duration_seconds`; l'interface les convertit en minutes.
+- Toutes les tables exposées restent protégées par RLS et les politiques vérifient l'appartenance du compte.

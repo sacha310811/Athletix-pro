@@ -86,7 +86,7 @@ function openGenericSport(sportId) {
     if(!title || !date || !Number.isInteger(duration) || duration<1 || duration>600){errorBox.textContent='Vérifie le nom, la date et la durée de ta séance.';return;}
     const {data:{user:current},error:authError}=await supabase.auth.getUser();
     if(authError || !current){errorBox.textContent='Ta session a expiré. Reconnecte-toi.';return;}
-    const {error}=await supabase.from('training_sessions').insert({user_id:current.id,sport_id:sportId,session_type:'sport',title,started_at:new Date(date+'T12:00:00').toISOString(),duration,notes,session_data:{source:'generic_sport_workspace',activity_type:activityType}});
+    const {error}=await supabase.from('training_sessions').insert({user_id:current.id,sport_id:sportId,session_type:'sport',title,started_at:new Date(date+'T12:00:00').toISOString(),duration_seconds:duration*60,notes,session_data:{source:'generic_sport_workspace',activity_type:activityType}});
     if(error){errorBox.textContent='Enregistrement impossible : '+error.message;return;}
     $('apGenericTitle').value='';$('apGenericNotes').value='';
     loadGenericSportHistory(sportId);
@@ -99,12 +99,12 @@ async function loadGenericSportHistory(sportId) {
   const target=$('apGenericHistory'); if(!target)return;
   const {data:{user:current}}=await supabase.auth.getUser();
   if(!current){target.textContent='Reconnecte-toi pour consulter ton historique.';return;}
-  const {data,error}=await supabase.from('training_sessions').select('id,title,started_at,duration,notes,session_data').eq('user_id',current.id).eq('sport_id',sportId).order('started_at',{ascending:false}).limit(100);
+  const {data,error}=await supabase.from('training_sessions').select('id,title,started_at,duration_seconds,notes,session_data').eq('user_id',current.id).eq('sport_id',sportId).order('started_at',{ascending:false}).limit(100);
   if(error){target.textContent='Impossible de charger l’historique.';return;}
   const rows=data||[];
   const now=Date.now(), monthAgo=now-30*86400000;
   const recent=rows.filter(x=>new Date(x.started_at).getTime()>=monthAgo).length;
-  const minutes=rows.reduce((sum,x)=>sum+Math.max(0,Number(x.duration)||0),0);
+  const minutes=Math.round(rows.reduce((sum,x)=>sum+Math.max(0,Number(x.duration_seconds)||0),0)/60);
   const stats=$('apGenericStats');
   if(stats) stats.innerHTML='<div class="ap-stat"><b>'+rows.length+'</b><span>Séances · 100 dernières max.</span></div><div class="ap-stat"><b>'+minutes+'</b><span>Minutes cumulées</span></div><div class="ap-stat"><b>'+recent+'</b><span>30 derniers jours</span></div>';
   target.innerHTML=rows.length?rows.slice(0,12).map(x=>'<article class="ap-generic-history-item"><b>'+escapeHtml(x.title)+'</b><span>'+escapeHtml(x.session_data?.activity_type||'Séance')+' · '+new Date(x.started_at).toLocaleDateString('fr-BE')+' · '+Number(x.duration||0)+' min</span><p>'+escapeHtml(x.notes||'')+'</p><button type="button" class="ap-btn ap-danger ap-delete-session" data-session-id="'+escapeHtml(x.id)+'">Supprimer cette séance</button></article>').join(''):'Aucune séance enregistrée pour le moment.';

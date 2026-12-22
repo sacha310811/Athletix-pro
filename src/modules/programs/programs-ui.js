@@ -1,4 +1,5 @@
 import { buildSportProgram, formatProgramLevel } from './sport-program.mjs';
+import { buildPlannedSessionRows, localDateKey, addLocalDays } from './planned-sessions.mjs';
 
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -6,6 +7,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
 }[c]));
 
 let currentConfig = null;
+let currentProgramsBySport = new Map();
 
 export function mountSportPrograms(config) {
   currentConfig = config;
@@ -16,7 +18,7 @@ export function mountSportPrograms(config) {
     section.className = 'hide';
     document.querySelector('main')?.append(section);
   }
-  section.innerHTML = '<div class="ap-program-head"><div class="ap-kicker">ATHLETIX PRO · PLANIFICATION</div><h1>Mes programmes</h1><p class="ap-muted">Des propositions organisées selon tes sports, tes objectifs, ton niveau et tes jours disponibles.</p></div><div id="apProgramsMessage" class="ap-program-message" role="status"></div><div id="apProgramsList"></div><p class="ap-program-footnote">Les programmes sont des repères adaptables, pas des obligations. Ils ne remplacent pas les entraînements de club, les conseils de ton entraîneur ni les temps de repos.</p>';
+  section.innerHTML = '<div class="ap-program-head"><div class="ap-kicker">ATHLETIX PRO · PLANIFICATION</div><h1>Mes programmes</h1><p class="ap-muted">Des propositions organisées selon tes sports, tes objectifs, ton niveau et tes jours disponibles.</p></div><div id="apProgramsMessage" class="ap-program-message" role="status"></div><div id="apProgramsList"></div><div class="ap-planned-wrap"><h2>Mes prochaines séances</h2><p class="ap-muted">Les séances planifiées restent distinctes de ton historique jusqu’à ce que tu les marques comme terminées.</p><div id="apPlannedSessions"></div></div><p class="ap-program-footnote">Les programmes sont des repères adaptables, pas des obligations. Ils ne remplacent pas les entraînements de club, les conseils de ton entraîneur ni les temps de repos.</p>';
   if (!$('apProgramsMenuButton')) {
     const menu = $('mainMenu');
     const anchor = menu?.querySelector('.menu-heading:nth-of-type(2)');
@@ -43,7 +45,19 @@ export function mountSportPrograms(config) {
     const dashboard = $('apSportDashboard');
     if (dashboard && homeCard.previousElementSibling !== dashboard) dashboard.insertAdjacentElement('afterend', homeCard);
   }
+  mountCloudCalendarBlock();
   renderSportPrograms();
+}
+
+function mountCloudCalendarBlock() {
+  const calendar = $('calendar');
+  const form = $('calendarFormCard');
+  if (!calendar || !form || $('apCloudCalendarCard')) return;
+  const card = document.createElement('div');
+  card.id = 'apCloudCalendarCard';
+  card.className = 'card ap-cloud-calendar-card';
+  card.innerHTML = '<div class="ap-kicker">ATHLETIX PRO · SYNCHRONISÉ</div><h2>Séances de mes programmes</h2><p class="ap-muted">Les séances prévues dans tes programmes apparaissent ici et sont enregistrées dans ton compte.</p><div id="apCloudCalendarList"></div>';
+  form.insertAdjacentElement('beforebegin',card);
 }
 
 export function openSportPrograms() {
@@ -76,6 +90,7 @@ async function renderSportPrograms() {
     return;
   }
   const bySport = new Map((existing || []).map(row => [row.sport_id,row]));
+  currentProgramsBySport = bySport;
   const custom = config.profile?.preferences?.customSports || [];
   list.innerHTML = sports.map(row => {
     const id = row.sport_id;
@@ -88,11 +103,126 @@ async function renderSportPrograms() {
     return '<article class="ap-program-card" data-sport-card="'+escapeHtml(id)+'"><div class="ap-program-card-top"><div><div class="ap-kicker">SPORT</div><h2>'+escapeHtml(label)+'</h2></div><span class="ap-program-level">'+escapeHtml(formatProgramLevel(row.experience_level))+'</span></div><p class="ap-muted">Objectifs : '+escapeHtml(goals)+'</p><p class="ap-program-days">Disponibilités : '+escapeHtml(dayText)+'</p>' +
       (program ? '<div class="ap-program-current"><b>'+escapeHtml(program.title)+'</b><span>Mis à jour le '+new Date(program.updated_at).toLocaleDateString('fr-BE')+'</span><div class="ap-program-session-list">'+sessions.map(session => '<div class="ap-program-session"><b>'+escapeHtml(session.day_label)+' · '+escapeHtml(session.title)+'</b><span>'+escapeHtml(session.focus)+' · '+Number(session.duration_minutes||0)+' min</span><p>'+escapeHtml(session.description)+'</p></div>').join('')+'</div><p class="ap-program-guidance">'+escapeHtml(program.program_data?.recovery || '')+'</p>' +
       '<p class="ap-program-guidance">'+escapeHtml(program.program_data?.safety || '')+'</p>' +
-      '<button type="button" class="ap-btn ap-primary ap-generate-program" data-sport="'+escapeHtml(id)+'">Actualiser le programme</button></div>'
+      '<button type="button" class="ap-btn ap-primary ap-plan-program" data-program-id="'+escapeHtml(program.id)+'" data-sport="'+escapeHtml(id)+'">Planifier les 14 prochains jours</button><button type="button" class="ap-btn ap-secondary ap-generate-program" data-sport="'+escapeHtml(id)+'">Actualiser le programme</button></div>'
       : '<p class="ap-muted">Aucun programme actif pour ce sport.</p><button type="button" class="ap-btn ap-primary ap-generate-program" data-sport="'+escapeHtml(id)+'">Générer mon programme</button>') +
       '</article>';
   }).join('');
   list.querySelectorAll('.ap-generate-program').forEach(button => button.addEventListener('click', () => saveSportProgram(button.dataset.sport,button)));
+  list.querySelectorAll('.ap-plan-program').forEach(button => button.addEventListener('click', () => planNextTwoWeeks(button.dataset.sport,button)));
+  await refreshPlannedSessions();
+}
+
+
+async function planNextTwoWeeks(sportId,button) {
+  const config=currentConfig, program=currentProgramsBySport.get(sportId);
+  if(!config||!program)return;
+  const message=$('apProgramsMessage');
+  let rows;
+  try {
+    rows=buildPlannedSessionRows({programId:program.id,userId:config.user.id,sportId,sessions:program.program_data?.sessions||[],startDate:new Date(),days:14});
+  } catch(error) {
+    message.textContent=error.message;
+    return;
+  }
+  if(!rows.length) {
+    message.textContent='Aucune séance de ce programme ne tombe dans les 14 prochains jours.';
+    return;
+  }
+  button.disabled=true;button.textContent='Planification…';
+  const {error}=await config.supabase.from('planned_training_sessions').upsert(rows,{onConflict:'program_id,scheduled_for',ignoreDuplicates:true});
+  if(error) {
+    button.disabled=false;button.textContent='Réessayer la planification';
+    message.textContent='Impossible de planifier les séances : '+error.message;
+    return;
+  }
+  message.textContent=rows.length+' occurrences ajoutées ou déjà présentes. Aucune séance terminée n’a été dupliquée.';
+  await refreshPlannedSessions();
+}
+
+async function refreshPlannedSessions() {
+  const config=currentConfig;
+  if(!config)return;
+  const start=localDateKey(addLocalDays(new Date(),-7));
+  const end=localDateKey(addLocalDays(new Date(),30));
+  const {data,error}=await config.supabase.from('planned_training_sessions')
+    .select('id,program_id,sport_id,scheduled_for,title,focus,duration_minutes,status,completed_at')
+    .eq('user_id',config.user.id).gte('scheduled_for',start).lte('scheduled_for',end)
+    .order('scheduled_for',{ascending:true});
+  if(error) {
+    const message=$('apProgramsMessage');
+    if(message)message.textContent='Impossible de charger le calendrier synchronisé : '+error.message;
+    const fallback='<p class="ap-muted">Les séances planifiées ne sont pas disponibles pour le moment.</p>';
+    if($('apPlannedSessions'))$('apPlannedSessions').innerHTML=fallback;
+    if($('apCloudCalendarList'))$('apCloudCalendarList').innerHTML=fallback;
+    return;
+  }
+  renderPlannedSessions(data||[]);
+}
+
+function renderPlannedSessions(rows) {
+  const markup=rows.length?rows.map(row=>{
+    const date=new Date(row.scheduled_for+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
+    const status=row.status==='completed'?'Terminée':row.status==='cancelled'?'Annulée':'À faire';
+    const actions=row.status==='planned'
+      ? '<div class="ap-plan-actions"><button type="button" class="ap-btn ap-primary ap-complete-plan" data-id="'+escapeHtml(row.id)+'">Marquer terminée</button><div class="ap-plan-reschedule"><input type="date" min="'+localDateKey(new Date())+'" value="'+escapeHtml(row.scheduled_for)+'" aria-label="Nouvelle date"><button type="button" class="ap-btn ap-secondary ap-reschedule-plan" data-id="'+escapeHtml(row.id)+'">Reporter</button></div><button type="button" class="ap-btn ap-danger ap-cancel-plan" data-id="'+escapeHtml(row.id)+'">Annuler</button></div>'
+      : '<p class="ap-plan-status">'+(row.status==='completed'?'Ajoutée à ton historique.':'Cette séance a été annulée.')+'</p>';
+    return '<article class="ap-planned-item"><div class="ap-planned-top"><b>'+escapeHtml(row.title)+'</b><span class="ap-plan-status-tag '+escapeHtml(row.status)+'">'+status+'</span></div><span class="ap-planned-meta">'+escapeHtml(date)+' · '+Number(row.duration_minutes||0)+' min</span><p>'+escapeHtml(row.focus||'')+'</p>'+actions+'</article>';
+  }).join(''):'<p class="ap-muted">Aucune séance planifiée pour cette période. Ouvre un programme et planifie les 14 prochains jours.</p>';
+  if($('apPlannedSessions'))$('apPlannedSessions').innerHTML=markup;
+  if($('apCloudCalendarList'))$('apCloudCalendarList').innerHTML=markup;
+  [ $('apPlannedSessions'), $('apCloudCalendarList') ].filter(Boolean).forEach(target=>{
+    target.querySelectorAll('.ap-complete-plan').forEach(button=>button.addEventListener('click',()=>completePlannedSession(button.dataset.id,button)));
+    target.querySelectorAll('.ap-reschedule-plan').forEach(button=>button.addEventListener('click',()=>reschedulePlannedSession(button.dataset.id,button)));
+    target.querySelectorAll('.ap-cancel-plan').forEach(button=>button.addEventListener('click',()=>cancelPlannedSession(button.dataset.id,button)));
+  });
+}
+
+async function completePlannedSession(id,button) {
+  const config=currentConfig;if(!config)return;
+  button.disabled=true;button.textContent='Enregistrement…';
+  const {error}=await config.supabase.rpc('complete_planned_training_session',{p_planned_session_id:id,p_notes:null});
+  if(error) {
+    button.disabled=false;button.textContent='Réessayer';
+    const message=$('apProgramsMessage');if(message)message.textContent='Impossible de terminer la séance : '+error.message;
+    return;
+  }
+  const message=$('apProgramsMessage');if(message)message.textContent='Séance terminée et ajoutée à ton historique.';
+  await refreshPlannedSessions();
+}
+
+async function reschedulePlannedSession(id,button) {
+  const config=currentConfig;if(!config)return;
+  const date=button.parentElement.querySelector('input[type="date"]')?.value;
+  if(!date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date<localDateKey(new Date())) {
+    const message=$('apProgramsMessage');if(message)message.textContent='Choisis une date valide à partir d’aujourd’hui.';
+    return;
+  }
+  button.disabled=true;button.textContent='Report…';
+  const {error}=await config.supabase.from('planned_training_sessions')
+    .update({scheduled_for:date,updated_at:new Date().toISOString()})
+    .eq('id',id).eq('user_id',config.user.id).eq('status','planned');
+  if(error) {
+    button.disabled=false;button.textContent='Réessayer';
+    const message=$('apProgramsMessage');if(message)message.textContent='Impossible de reporter la séance. Vérifie qu’aucune autre séance du même programme n’est déjà prévue ce jour-là.';
+    return;
+  }
+  const message=$('apProgramsMessage');if(message)message.textContent='Séance reportée.';
+  await refreshPlannedSessions();
+}
+
+async function cancelPlannedSession(id,button) {
+  const config=currentConfig;if(!config)return;
+  if(!window.confirm('Annuler cette séance prévue ? Elle restera visible comme annulée.'))return;
+  button.disabled=true;
+  const {error}=await config.supabase.from('planned_training_sessions')
+    .update({status:'cancelled',updated_at:new Date().toISOString()})
+    .eq('id',id).eq('user_id',config.user.id).eq('status','planned');
+  if(error) {
+    button.disabled=false;
+    const message=$('apProgramsMessage');if(message)message.textContent='Impossible d’annuler cette séance : '+error.message;
+    return;
+  }
+  await refreshPlannedSessions();
 }
 
 async function saveSportProgram(sportId,button) {
@@ -164,10 +294,15 @@ export function programUiStyles() {
     .ap-program-session b{display:block;font-size:12px}.ap-program-session span{display:block;color:#ff9da1;font-size:10px;margin-top:4px}
     .ap-program-session p,.ap-program-guidance{font-size:11px;color:#a1a1aa;line-height:1.5;margin:6px 0}
     .ap-program-footnote{font-size:10px;color:#85858d;line-height:1.5;margin:16px 3px}
+    .ap-planned-wrap{margin:22px 0}.ap-planned-wrap h2{font-size:18px}.ap-planned-item{background:#151518;border:1px solid #333338;border-radius:13px;padding:13px;margin:9px 0}
+    .ap-planned-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.ap-planned-top b{font-size:13px}.ap-planned-meta{display:block;color:#ff9da1;font-size:10px;margin-top:6px}
+    .ap-planned-item>p{font-size:11px;color:#aaa;margin:7px 0}.ap-plan-status-tag{font-size:10px;padding:4px 8px;border-radius:15px;background:#28282e;color:#ccc}.ap-plan-status-tag.completed{color:#a7e4ba;background:#173022}.ap-plan-status-tag.cancelled{color:#aaa}
+    .ap-plan-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px}.ap-plan-actions button{font-size:10px;padding:8px 10px}.ap-plan-reschedule{display:flex;gap:5px;align-items:center}.ap-plan-reschedule input{max-width:145px;background:#202025;color:#fff;border:1px solid #444;border-radius:8px;padding:7px;font-size:10px}
+    .ap-cloud-calendar-card{margin-top:12px}.ap-cloud-calendar-card h2{margin:6px 0;font-size:17px}
     .ap-program-home-card{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(130deg,#251316,#151518);border:1px solid #5b292e;border-radius:16px;padding:15px;margin:12px 0 18px}
     .ap-program-home-card b{display:block;font-size:14px;margin:5px 0}.ap-program-home-card p{font-size:11px;color:#a1a1aa;margin:0}
     .ap-program-home-card button{flex:none;font-size:10px;padding:10px 12px}
-    @media(max-width:520px){.ap-program-home-card{align-items:flex-start;flex-direction:column}.ap-program-home-card button{width:100%}}
+    @media(max-width:520px){.ap-program-home-card{align-items:flex-start;flex-direction:column}.ap-program-home-card button{width:100%}.ap-plan-actions{align-items:stretch}.ap-plan-reschedule{width:100%}.ap-plan-reschedule input{flex:1;max-width:none}}
   `;
   document.head.append(style);
 }
