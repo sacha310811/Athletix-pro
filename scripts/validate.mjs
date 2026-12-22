@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const required = [
   'index.html', 'run.js', 'sw.js', 'calendar.js', 'auth.html', 'auth.js',
-  'manifest.webmanifest', 'exercise-library.json',
+  'manifest.webmanifest', 'exercise-library.json', 'src/modules/programs/sport-program.mjs', 'src/modules/programs/programs-ui.js', 'docs/database/training-programs.sql', 'scripts/validate-programs.mjs',
   'anatomy-map.js', 'athletix-37.svg', 'athletix-app-38.svg',
   'scripts/prepare-web.mjs', 'capacitor.config.ts', 'src/modules/profile/sport-profile.mjs', 'src/modules/profile/onboarding.js', 'scripts/validate-profile.mjs', 'src/modules/auth/registration-policy.mjs', 'scripts/validate-registration.mjs'
 ];
@@ -110,6 +110,9 @@ if (architectureTest.status !== 0) throw new Error('Validation architecture éch
 
 const profileTest = spawnSync(process.execPath, ['scripts/validate-profile.mjs'], { cwd: root, encoding: 'utf8' });
 if (profileTest.status !== 0) throw new Error('Validation du profil sportif échouée :\\n' + profileTest.stderr + profileTest.stdout);
+
+const programTest = spawnSync(process.execPath, ['scripts/validate-programs.mjs'], { cwd: root, encoding: 'utf8' });
+if (programTest.status !== 0) throw new Error('Validation des programmes sportifs échouée :\\n' + programTest.stderr + programTest.stdout);
 
 const registrationTest = spawnSync(process.execPath, ['scripts/validate-registration.mjs'], { cwd: root, encoding: 'utf8' });
 if (registrationTest.status !== 0) throw new Error('Validation de la politique d’inscription échouée :\\n' + registrationTest.stderr + registrationTest.stdout);
