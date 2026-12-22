@@ -106,7 +106,16 @@ async function loadGenericSportHistory(sportId) {
   const minutes=rows.reduce((sum,x)=>sum+Math.max(0,Number(x.duration)||0),0);
   const stats=$('apGenericStats');
   if(stats) stats.innerHTML='<div class="ap-stat"><b>'+rows.length+'</b><span>Séances · 100 dernières max.</span></div><div class="ap-stat"><b>'+minutes+'</b><span>Minutes cumulées</span></div><div class="ap-stat"><b>'+recent+'</b><span>30 derniers jours</span></div>';
-  target.innerHTML=rows.length?rows.slice(0,12).map(x=>'<article class="ap-generic-history-item"><b>'+escapeHtml(x.title)+'</b><span>'+escapeHtml(x.session_data?.activity_type||'Séance')+' · '+new Date(x.started_at).toLocaleDateString('fr-BE')+' · '+Number(x.duration||0)+' min</span><p>'+escapeHtml(x.notes||'')+'</p></article>').join(''):'Aucune séance enregistrée pour le moment.';
+  target.innerHTML=rows.length?rows.slice(0,12).map(x=>'<article class="ap-generic-history-item"><b>'+escapeHtml(x.title)+'</b><span>'+escapeHtml(x.session_data?.activity_type||'Séance')+' · '+new Date(x.started_at).toLocaleDateString('fr-BE')+' · '+Number(x.duration||0)+' min</span><p>'+escapeHtml(x.notes||'')+'</p><button type="button" class="ap-btn ap-danger ap-delete-session" data-session-id="'+escapeHtml(x.id)+'">Supprimer cette séance</button></article>').join(''):'Aucune séance enregistrée pour le moment.';
+  target.querySelectorAll('[data-session-id]').forEach(button=>button.addEventListener('click',async()=>{
+    if(!confirm('Supprimer définitivement cette séance ?'))return;
+    button.disabled=true;
+    const {data:{user:owner}}=await supabase.auth.getUser();
+    if(!owner){target.textContent='Reconnecte-toi pour modifier ton historique.';return;}
+    const {error:deleteError}=await supabase.from('training_sessions').delete().eq('id',button.dataset.sessionId).eq('user_id',owner.id).eq('sport_id',sportId);
+    if(deleteError){button.disabled=false;alert('Impossible de supprimer cette séance.');return;}
+    loadGenericSportHistory(sportId);
+  }));
 }
 function applySportConfiguration(sportRows, primarySportId) {
   const rows = sportRows || [];
