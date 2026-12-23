@@ -620,7 +620,6 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
  <button type="button" class="menu-choice" onclick="toggleMainMenu(false);go('library')"><span>▤</span><span><b>Bibliothèque</b><small>Exercices et muscles</small></span></button>
  <button type="button" class="menu-choice" onclick="toggleMainMenu(false);go('progress')"><span>↗</span><span><b>Progression</b><small>Historique et statistiques</small></span></button>
  <button type="button" class="menu-choice" onclick="toggleMainMenu(false);go('bodymetrics')"><span>📏</span><span><b>Poids & taille</b><small>Mesures et évolution personnelle</small></span></button>
- <button type="button" class="menu-choice" onclick="toggleMainMenu(false);go('premium')"><span>✦</span><span><b>ATHLETIX PREMIUM</b><small>Offre, avantages et abonnement</small></span></button>
  <div class="menu-foot">ATHLETIX 7.20</div>
 </aside>
 <main>
@@ -971,39 +970,7 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
  </button>
  <button class="ath-coach-speech" type="button" onclick="go('coach')"><b>TON COACH IA · PETIT CONSEIL</b><span id="athCoachTip">Chaque séance compte. La régularité passe avant la perfection !</span></button>
 </div>
-<section id="premium" class="hide">
- <div class="eyebrow">ATHLETIX · OFFRE PREMIUM</div>
- <h1>Va plus loin<br><span style="color:#ff555c">avec Premium.</span></h1>
- <p class="muted">Plus d’analyse, un accompagnement plus poussé et des programmes qui évoluent avec tes objectifs.</p>
- <div class="card hero" style="margin-top:16px">
-  <div class="hero-top"><span class="hero-kicker">ATHLETIX PREMIUM</span><span class="live-dot">OFFRE EN PRÉPARATION</span></div>
-  <h2 style="font-size:25px;margin:17px 0 5px">Ton entraînement. <span style="color:#ff777d">Un niveau au-dessus.</span></h2>
-  <p class="muted">Découvre les fonctionnalités prévues pour les athlètes qui veulent suivre leur progression plus précisément.</p>
-  <div class="grid" style="margin-top:16px">
-   <div class="stat"><strong style="font-size:23px">5,99 €</strong><span>par mois · facturation mensuelle</span></div>
-   <div class="stat"><strong style="font-size:23px">49,99 €</strong><span>par an · facturation annuelle</span><small style="display:block;margin-top:7px;color:#ff858a;font-size:10px">Économie de 21,89 € sur 12 mois</small></div>
-  </div>
-  <p class="small" style="margin:10px 0 0">Prix envisagés : 5,99 €/mois ou 49,99 €/an (environ 4,17 €/mois). Aucun paiement ni renouvellement n’est activé dans cette version.</p>
- </div>
- <div class="section-heading"><div><div class="eyebrow">COMPARATIF</div><h2>Free ou Premium ?</h2></div></div>
- <div class="card">
-  <div class="item"><b>✓ Programmes et séances</b><p class="muted">Free et Premium · organise et enregistre tes entraînements.</p></div>
-  <div class="item"><b>✓ Calendrier et suivi de base</b><p class="muted">Free et Premium · garde une vue claire sur ton activité.</p></div>
-  <div class="item"><b>✦ Coach ATHLETIX avancé</b><p class="muted">Premium prévu · recommandations enrichies à partir de tes séances, de tes sensations et de ton planning. Pas de promesse d’IA connectée.</p></div>
-  <div class="item"><b>✦ Analyses et statistiques avancées</b><p class="muted">Premium · visualise les tendances et les progrès sur la durée.</p></div>
-  <div class="item"><b>✦ Programme multisport adaptatif</b><p class="muted">Premium prévu · propositions de planning tenant compte des sports pratiqués, des jours disponibles et de la récupération.</p></div>
-  <div class="item"><b>✦ Bilans et rapports</b><p class="muted">Premium · consulte des synthèses détaillées de tes entraînements.</p></div>
- </div>
- <div class="card">
-  <div class="eyebrow">APERÇU INTERACTIF</div>
-  <h2 style="margin-top:7px">Tester les avantages Premium</h2>
-  <p class="muted">Active une simulation visuelle locale pour vérifier les états de l’offre. Elle ne débloque aucune fonction payante et ne crée aucun abonnement.</p>
-  <div id="premiumDemoStatus" class="notice" role="status">Simulation locale désactivée · aucun abonnement actif.</div>
-  <button id="premiumDemoToggle" type="button" style="width:100%;margin-top:12px">Activer la simulation locale</button>
-  <p class="small" style="margin-top:10px">Mode développeur uniquement · état enregistré sur cet appareil. Aucun droit Premium réel, paiement, prélèvement ou renouvellement automatique.</p>
- </div>
- <div class="notice warning"><b>Important :</b> les paiements seront ajoutés plus tard, après la mise en place de la validation sécurisée des abonnements et des comptes de paiement gérés par un adulte autorisé. Cette page ne facture rien.</div>
-</section>
+
 </main>
 <button id="athletixInstallButton" type="button" aria-label="Installer ATHLETIX">↓ Installer ATHLETIX</button>
 <nav class="tabs" aria-label="Navigation principale">
@@ -2302,7 +2269,6 @@ resetCalendarForm();
 render();
 startSessionReminderChecks();
 </script>
-<script type="module" src="./src/modules/premium/premium.js?v=1.0.0"></script>
 <script src="run.js?v=7.20.1-pro"></script>
 <script type="module" src="./src/modules/profile/onboarding.js?v=1.0.0"></script>
 </body></html>
