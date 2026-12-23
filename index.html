@@ -2010,6 +2010,11 @@ async function syncNativeSessionReminders(){
  const start=new Date();start.setHours(0,0,0,0);
  const end=new Date(start);end.setDate(end.getDate()+30);
  const occurrences=calendarOccurrences(start,end).filter(ev=>['hockey','match','strength','run','recovery','other'].includes(ev.type)&&ev.time&&/^\d{2}:\d{2}$/.test(ev.time));
+ let exactAlarmsAllowed=false;
+ try{
+  const exactStatus=await plugin.checkExactNotificationSetting();
+  exactAlarmsAllowed=exactStatus?.exactAlarm===true;
+ }catch(error){console.warn('État des alarmes exactes indisponible',error)}
  const notifications=[];
  for(const ev of occurrences){
   const [hour,minute]=ev.time.split(':').map(Number);
@@ -2018,11 +2023,19 @@ async function syncNativeSessionReminders(){
   if(at<=new Date())continue;
   const key=String(ev.id)+'@'+ev.occurrenceDate;
   const title=ev.type==='match'?'Match à venir':ev.type==='strength'?'Séance de renforcement':ev.type==='run'?'Course à pied':ev.type==='recovery'?'Rappel de récupération':ev.type==='hockey'?'Entraînement de hockey':(ev.title||'Rappel ATHLETIX');
-  notifications.push({id:athletixNotificationId(key),title,body:(ev.title||title)+' · dans 30 minutes. Prépare-toi tranquillement et adapte-toi à tes sensations.',schedule:{at,allowWhileIdle:true},iconColor:'#ff3038',extra:{eventId:ev.id,occurrenceDate:ev.occurrenceDate}});
+  notifications.push({id:athletixNotificationId(key),title,body:(ev.title||title)+' · dans 30 minutes. Prépare-toi tranquillement et adapte-toi à tes sensations.',schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{eventId:ev.id,occurrenceDate:ev.occurrenceDate}});
  }
- if(notifications.length)await plugin.schedule({notifications});
- localStorage.setItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY,JSON.stringify(notifications.map(n=>n.id)));
- return true;
+ let scheduleResult={notifications:[]};
+ if(notifications.length)scheduleResult=await plugin.schedule({notifications});
+ let confirmedIds=notifications.map(n=>n.id);
+ try{
+  const pending=await plugin.getPending();
+  const pendingIds=new Set((pending.notifications||[]).map(n=>n.id));
+  confirmedIds=notifications.filter(n=>pendingIds.has(n.id)).map(n=>n.id);
+  if(confirmedIds.length!==notifications.length)throw new Error('Certains rappels ne figurent pas dans la liste Android des notifications en attente.');
+ }catch(error){console.warn('Vérification des rappels en attente impossible',error);if(error?.message?.includes('ne figurent pas'))throw error}
+ localStorage.setItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY,JSON.stringify(confirmedIds));
+ return {scheduled:confirmedIds.length,exact:exactAlarmsAllowed,warning:scheduleResult.warning||null};
 }
 
 let athletixSWRegistration=null,sessionReminderTimer=null;
@@ -2049,12 +2062,23 @@ async function enableSessionReminders(){
   if(native&&window.Capacitor?.isNativePlatform?.()){
    const permission=await native.requestPermissions();
    if(permission.display!=='granted'){renderSessionReminderSettings();alert('Autorisation de notifications non accordée dans Android.');return}
+   if(typeof native.checkExactNotificationSetting==='function'){
+    let exact=await native.checkExactNotificationSetting();
+    if(exact?.exactAlarm!==true){
+     await native.changeExactNotificationSetting();
+     exact=await native.checkExactNotificationSetting();
+     if(exact?.exactAlarm!==true)alert('Les alarmes exactes ne sont pas autorisées. Les rappels seront programmés en mode approximatif et Android pourra les retarder.');
+    }
+   }
   }else{
    const permission=await Notification.requestPermission();
    if(permission!=='granted'){renderSessionReminderSettings();alert('Autorisation non accordée. Tu peux la modifier dans les paramètres du navigateur.');return}
   }
   settings.enabled=true;settings.time=document.getElementById('sessionReminderTime')?.value||'08:00';saveSessionReminderSettings(settings);
-  renderSessionReminderSettings();await syncNativeSessionReminders();checkSessionReminders();
+  renderSessionReminderSettings();
+  const nativeResult=await syncNativeSessionReminders();
+  if(nativeResult&&nativeResult.warning)alert('Android a programmé certains rappels sans précision horaire exacte. Vérifie l’autorisation « Alarmes et rappels » dans les paramètres de l’application.');
+  checkSessionReminders();
  }catch(error){console.warn('Activation des rappels impossible',error);alert('Impossible d’activer les notifications sur cet appareil.')}
 }
 function updateSessionReminderTime(){
