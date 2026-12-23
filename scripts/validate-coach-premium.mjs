@@ -18,8 +18,8 @@ for (const token of [
   '49,99 €',
   '5,99 €',
   'Économie de 21,89 € sur 12 mois',
-  'aucun paiement ni renouvellement',
-  'aucun droit Premium réel'
+  'Aucun paiement ni renouvellement',
+  'Aucun droit Premium réel'
 ]) {
   if (!index.includes(token)) throw new Error('Coach/Premium UI requirement missing: ' + token);
 }
