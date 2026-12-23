@@ -65,7 +65,7 @@ try {
   await rm(temp, { recursive: true, force: true });
 }
 
-for (const file of ['run.js', 'sw.js', 'calendar.js', 'anatomy-map.js', 'scripts/prepare-web.mjs']) {
+for (const file of ['run.js', 'sw.js', 'calendar.js', 'anatomy-map.js', 'scripts/prepare-web.mjs', 'scripts/ensure-android-notification-permission.mjs']) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) throw new Error('Syntaxe invalide dans ' + file + ':\n' + result.stderr);
 }
