@@ -2080,7 +2080,7 @@ function renderSessionReminderSettings(){
  if(button)button.textContent=settings.enabled?'Désactiver les rappels':'Activer les rappels';
  if(status){
   if(!isNative&&(!('Notification'in window)))status.textContent='Les notifications ne sont pas prises en charge par ce navigateur.';
-  else if(isNative&&settings.enabled)status.textContent='Rappels Android activés · '+(JSON.parse(localStorage.getItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY)||'[]').length)+' notifications programmées sur cet appareil.';
+  else if(isNative&&settings.enabled)status.textContent='Rappels Android activés · programmation locale sur cet appareil.';
   else if(settings.enabled&&Notification.permission==='granted')status.textContent='Rappels activés dans ce navigateur. La réception application fermée n’est pas garantie.';
   else if(!isNative&&Notification.permission==='denied')status.textContent='Les notifications sont bloquées dans les réglages du navigateur.';
   else status.textContent=settings.enabled?'Autorisation des notifications nécessaire.':'Les rappels sont désactivés.';
@@ -2119,7 +2119,7 @@ async function enableSessionReminders(){
    const permission=await Notification.requestPermission();
    if(permission!=='granted'){renderSessionReminderSettings();alert('Autorisation non accordée. Tu peux la modifier dans les paramètres du navigateur.');return}
   }
-  settings.enabled=true;settings.time=document.getElementById('sessionReminderTime')?.value||settings.time||'08:00';saveSessionReminderSettings(settings);updateNotificationPreferences();
+  updateNotificationPreferences();settings.enabled=true;settings.time=document.getElementById('sessionReminderTime')?.value||settings.time||'08:00';saveSessionReminderSettings(settings);
   renderSessionReminderSettings();
   const nativeResult=await syncNativeSessionReminders();
   if(nativeResult&&nativeResult.warning)alert('Android a programmé certains rappels sans précision horaire exacte. Vérifie l’autorisation « Alarmes et rappels » dans les paramètres de l’application.');
