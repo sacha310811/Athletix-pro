@@ -133,6 +133,7 @@ for (const file of ['src/modules/programs/sport-program.mjs', 'src/modules/progr
 const nativeNotificationBridge = await readFile(join(root, 'src/modules/notifications/native-bridge.mjs'), 'utf8');
 if (!nativeNotificationBridge.includes("@capacitor/local-notifications") || !nativeNotificationBridge.includes("ATHLETIX_LOCAL_NOTIFICATIONS")) throw new Error('Pont natif de notifications Android absent.');
 if (!index.includes('native-notifications.js')) throw new Error('Pont natif de notifications non chargé avant le démarrage.');
+for (const token of ['const notifications=[],scheduledIds=new Set()', 'const addScheduled=notification=>{if(scheduledIds.has(notification.id))return;', 'function checkCustomBrowserReminders(settings,now)', 'settings.sentCustom=[...sent].slice(-120)', 'function checkSessionReminders()']) { if (!index.includes(token)) throw new Error('Protection anti-doublon ou rappels complémentaires absents : ' + token); }
 for (const token of ['id="notifySession"', 'id="notifyMatch"', 'id="notifyRecovery"', 'id="notifyWeekly"', 'id="notifyCoach"', 'id="weeklyReminderDay"', 'id="weeklyReminderTime"', 'id="coachReminderSport"', 'id="coachReminderTime"', 'function updateNotificationPreferences()', 'categories.weekly', 'categories.coach', "'weekly'", "'coach'", "getDate()+90"]) {
   if (!index.includes(token)) throw new Error('Réglage ou programmation de notification manquant : ' + token);
 }
