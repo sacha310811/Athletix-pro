@@ -15,11 +15,6 @@ for (const token of [
   'renderCoachActionPlan();renderWeeklyCoachFocus();recoveryAssessment();',
   "r.level==='pain'",
   "week.days>=5",
-  '49,99 €',
-  '5,99 €',
-  'Économie de 21,89 € sur 12 mois',
-  'Aucun paiement ni renouvellement',
-  'Aucun droit Premium réel'
 ]) {
   if (!index.includes(token)) throw new Error('Coach/Premium UI requirement missing: ' + token);
 }
@@ -43,4 +38,7 @@ for (const token of [
 if (premium.includes('isPremium = true') || premium.includes('stripe.checkout')) {
   throw new Error('Real entitlement or payment flow must not be enabled in the demo.');
 }
-console.log('Coach weekly action plan and Premium safety checks passed.');
+for (const token of ['go(\'premium\')', 'id="premium"', 'src/modules/premium/premium.js']) {
+  if (index.includes(token)) throw new Error('Premium must stay absent from the free launch UI: ' + token);
+}
+console.log('Coach action plan, Premium isolation and billing safety checks passed.');
