@@ -2119,25 +2119,23 @@ async function enableSessionReminders(){
    const permission=await Notification.requestPermission();
    if(permission!=='granted'){renderSessionReminderSettings();alert('Autorisation non accordée. Tu peux la modifier dans les paramètres du navigateur.');return}
   }
-  settings.enabled=true;settings.time=document.getElementById('sessionReminderTime')?.value||'08:00';saveSessionReminderSettings(settings);
+  settings.enabled=true;settings.time=document.getElementById('sessionReminderTime')?.value||settings.time||'08:00';saveSessionReminderSettings(settings);updateNotificationPreferences();
   renderSessionReminderSettings();
   const nativeResult=await syncNativeSessionReminders();
   if(nativeResult&&nativeResult.warning)alert('Android a programmé certains rappels sans précision horaire exacte. Vérifie l’autorisation « Alarmes et rappels » dans les paramètres de l’application.');
   checkSessionReminders();
  }catch(error){console.warn('Activation des rappels impossible',error);alert('Impossible d’activer les notifications sur cet appareil.')}
 }
-function updateSessionReminderTime(){
- const settings=getSessionReminderSettings();settings.time=document.getElementById('sessionReminderTime')?.value||'08:00';saveSessionReminderSettings(settings);renderSessionReminderSettings();
- if(window.Capacitor?.isNativePlatform?.())syncNativeSessionReminders().catch(error=>console.warn('Mise à jour des rappels Android impossible',error));
-}
+function updateSessionReminderTime(){updateNotificationPreferences()}
 function sessionReminderEventsForToday(){
  const todayKey=localDateKey(new Date());
- return calendarOccurrences(new Date(todayKey+'T12:00:00'),new Date(todayKey+'T12:00:00')).filter(ev=>ev.occurrenceDate===todayKey&&(ev.type==='hockey'||ev.type==='strength'));
+ return calendarOccurrences(new Date(todayKey+'T12:00:00'),new Date(todayKey+'T12:00:00')).filter(ev=>ev.occurrenceDate===todayKey&&['hockey','match','strength','run','recovery','other'].includes(ev.type));
 }
 async function sendSessionReminder(ev){
- const title=ev.type==='strength'?'Séance de renforcement ATHLETIX':ev.type==='run'?'Course à pied':ev.type==='match'?'Match à venir':ev.type==='recovery'?'Récupération':'Entraînement de hockey';
- const sportId=ev.type==='strength'?'strength':ev.type==='run'?'running':ev.type==='hockey'||ev.type==='match'?'hockey':(ev.sportId||'hockey');
  const category=ev.type==='match'?'match':ev.type==='recovery'?'recovery':'session';
+ const settings=getSessionReminderSettings();if(settings.categories[category]===false)return;
+ const title=category==='match'?'Match à venir':category==='recovery'?'Récupération':ev.type==='strength'?'Séance de renforcement ATHLETIX':ev.type==='run'?'Course à pied':ev.type==='hockey'?'Entraînement de hockey':(ev.title||'Rappel ATHLETIX');
+ const sportId=ev.type==='strength'?'strength':ev.type==='run'?'running':ev.type==='hockey'||ev.type==='match'?'hockey':(ev.sportId||'hockey');
  const key=String(ev.id)+'@'+ev.occurrenceDate;
  const body=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,category,key)||((ev.title||title)+'. Prépare-toi tranquillement et adapte-toi à tes sensations.');
  try{
@@ -2149,7 +2147,7 @@ async function sendSessionReminder(ev){
 function checkSessionReminders(){
  const native=getAthletixLocalNotifications();
  if(native&&window.Capacitor?.isNativePlatform?.())return;
- const settings=getSessionReminderSettings();if(!settings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;
+ const settings=getSessionReminderSettings();if(!settings.enabled||!('Notification'in window)||Notification.permission!=='granted'||!Object.values(settings.categories||{}).some(Boolean))return;
  const [hour,minute]=(settings.time||'08:00').split(':').map(Number),now=new Date(),target=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hour||0,minute||0,0,0);
  if(now<target||now-target>3*60*60*1000)return;
  const sent=new Set(settings.sent||[]),todayKey=localDateKey(now);
@@ -2163,8 +2161,8 @@ function checkSessionReminders(){
 function startSessionReminderChecks(){
  renderSessionReminderSettings();
  syncNativeSessionReminders().catch(error=>console.warn('Programmation des rappels Android impossible',error));
- const time=document.getElementById('sessionReminderTime');
- if(time&&!time.dataset.bound){time.dataset.bound='1';time.addEventListener('change',updateSessionReminderTime)}
+ const preferenceIds=['sessionReminderTime','weeklyReminderDay','weeklyReminderTime','coachReminderSport','coachReminderTime','notifySession','notifyMatch','notifyRecovery','notifyWeekly','notifyCoach'];
+ for(const id of preferenceIds){const el=document.getElementById(id);if(el&&!el.dataset.bound){el.dataset.bound='1';el.addEventListener('change',updateNotificationPreferences)}}
  if(sessionReminderTimer)clearInterval(sessionReminderTimer);
  checkSessionReminders();sessionReminderTimer=setInterval(checkSessionReminders,30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSessionReminders()});
