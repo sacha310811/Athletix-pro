@@ -50,6 +50,7 @@ jobs:
           test -f www/src/modules/programs/programs-ui.js
           test -f www/anatomy-map.js
           test -f www/sw.js
+          test -f www/native-notifications.js
 
       - name: Add Android platform
         run: npx cap add android
