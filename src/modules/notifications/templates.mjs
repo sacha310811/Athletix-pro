@@ -87,7 +87,7 @@ export function pickNotificationMessage(sportId, category, seed = '') {
   const templates = getNotificationTemplates(sportId, category);
   if (!templates.length) return '';
   const text = String(seed);
-  const dateMatch = text.match(/(\\d{4}-\\d{2}-\\d{2})/);
+  const dateMatch = text.match(/(\d{4}-\d{2}-\d{2})/);
   if (dateMatch) {
     const day = Math.floor(Date.parse(dateMatch[1] + 'T00:00:00Z') / 86400000);
     const identity = String(sportId) + '|' + String(category);
