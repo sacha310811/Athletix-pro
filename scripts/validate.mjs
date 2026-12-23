@@ -3,11 +3,17 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { validateNotificationTemplateBank } from '../src/modules/notifications/templates.mjs';
+import { validateNotificationTemplateBank, getNotificationTemplates, pickNotificationMessage, NOTIFICATION_CATEGORIES, NOTIFICATION_SPORTS } from '../src/modules/notifications/templates.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const notificationTemplateCount = validateNotificationTemplateBank();
 if (notificationTemplateCount !== 400) throw new Error('La banque de notifications doit contenir exactement 400 formulations.');
+if (NOTIFICATION_CATEGORIES.length !== 5 || NOTIFICATION_SPORTS.length !== 8) throw new Error('Le catalogue de notifications doit couvrir 5 catégories et 8 sports.');
+for (const sport of NOTIFICATION_SPORTS) for (const category of NOTIFICATION_CATEGORIES) {
+  const messages = getNotificationTemplates(sport, category);
+  if (messages.length !== 10 || messages.some(message => typeof message !== 'string' || message.length < 20)) throw new Error('Formulations de notification incomplètes : ' + sport + '/' + category);
+  if (pickNotificationMessage(sport, category, 'validation-seed') !== pickNotificationMessage(sport, category, 'validation-seed')) throw new Error('Sélection de notification non déterministe.');
+}
 const required = [
   'index.html', 'run.js', 'sw.js', 'calendar.js', 'auth.html', 'auth.js',
   'manifest.webmanifest', 'exercise-library.json', 'src/modules/programs/sport-program.mjs', 'src/modules/programs/programs-ui.js', 'src/modules/programs/planned-sessions.mjs', 'docs/database/training-programs.sql', 'docs/database/planned-training-sessions.sql', 'scripts/validate-programs.mjs',
@@ -126,6 +132,11 @@ for (const file of ['src/modules/programs/sport-program.mjs', 'src/modules/progr
 const nativeNotificationBridge = await readFile(join(root, 'src/modules/notifications/native-bridge.mjs'), 'utf8');
 if (!nativeNotificationBridge.includes("@capacitor/local-notifications") || !nativeNotificationBridge.includes("ATHLETIX_LOCAL_NOTIFICATIONS")) throw new Error('Pont natif de notifications Android absent.');
 if (!index.includes('native-notifications.js')) throw new Error('Pont natif de notifications non chargé avant le démarrage.');
+for (const token of ['id="notifySession"', 'id="notifyMatch"', 'id="notifyRecovery"', 'id="notifyWeekly"', 'id="notifyCoach"', 'id="weeklyReminderDay"', 'id="weeklyReminderTime"', 'id="coachReminderSport"', 'id="coachReminderTime"', 'function updateNotificationPreferences()', 'categories.weekly', 'categories.coach', "'weekly'", "'coach'", "getDate()+90"]) {
+  if (!index.includes(token)) throw new Error('Réglage ou programmation de notification manquant : ' + token);
+}
+if (!nativeNotificationBridge.includes('ATHLETIX_NOTIFICATION_MESSAGES') || !nativeNotificationBridge.includes('pickNotificationMessage')) throw new Error('Banque de messages non exposée au pont Android.');
+
 
 const manifest = JSON.parse(await readFile(join(root, 'manifest.webmanifest'), 'utf8'));
 const exercises = JSON.parse(await readFile(join(root, 'exercise-library.json'), 'utf8'));
