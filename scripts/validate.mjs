@@ -162,5 +162,8 @@ if (sportsTest.status !== 0) throw new Error('Validation du catalogue multisport
 const registrationTest = spawnSync(process.execPath, ['scripts/validate-registration.mjs'], { cwd: root, encoding: 'utf8' });
 if (registrationTest.status !== 0) throw new Error('Validation de la politique d’inscription échouée :\\n' + registrationTest.stderr + registrationTest.stdout);
 
+const coachPremiumTest = spawnSync(process.execPath, ['scripts/validate-coach-premium.mjs'], { cwd: root, encoding: 'utf8' });
+if (coachPremiumTest.status !== 0) throw new Error('Validation du coach et de Premium échouée :\\n' + coachPremiumTest.stderr + coachPremiumTest.stdout);
+
 console.log('ATHLETIX PRO 7.20.1 : contrôles statiques réussis.');
 console.log('Scripts intégrés : ' + inlineScripts.length + ' | Exercices : ' + (Array.isArray(exercises) ? exercises.length : 'JSON chargé'));
