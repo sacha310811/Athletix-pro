@@ -58,11 +58,11 @@ jobs:
       - name: Apply ATHLETIX PRO Android launcher icon
         run: node scripts/prepare-android-icons.mjs
 
-      - name: Enable exact Android alarm scheduling for reminders
-        run: node scripts/ensure-android-notification-permission.mjs
-
       - name: Sync Capacitor plugins and assets
         run: npx cap sync android
+
+      - name: Enable exact Android alarm scheduling for reminders
+        run: node scripts/ensure-android-notification-permission.mjs
 
       - name: Build Android debug APK for device testing
         working-directory: android
