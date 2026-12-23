@@ -2017,8 +2017,8 @@ async function syncNativeSessionReminders(){
  for(const ev of occurrences){
   const category=ev.type==='match'?'match':ev.type==='recovery'?'recovery':'session';
   if(categories[category]===false)continue;
-  const hasEventTime=/^\\d{2}:\\d{2}$/.test(ev.time||'');
-  const reminderTime=hasEventTime?ev.time:(/^\\d{2}:\\d{2}$/.test(settings.time||'')?settings.time:'08:00');
+  const hasEventTime=/^\d{2}:\d{2}$/.test(ev.time||'');
+  const reminderTime=hasEventTime?ev.time:(/^\d{2}:\d{2}$/.test(settings.time||'')?settings.time:'08:00');
   const [hour,minute]=reminderTime.split(':').map(Number);
   const at=new Date(ev.occurrenceDate+'T12:00:00');at.setHours(hour,minute,0,0);
   if(hasEventTime)at.setMinutes(at.getMinutes()-30);
