@@ -86,8 +86,17 @@ export function getNotificationTemplates(sportId, category) {
 export function pickNotificationMessage(sportId, category, seed = '') {
   const templates = getNotificationTemplates(sportId, category);
   if (!templates.length) return '';
+  const text = String(seed);
+  const dateMatch = text.match(/(\\d{4}-\\d{2}-\\d{2})/);
+  if (dateMatch) {
+    const day = Math.floor(Date.parse(dateMatch[1] + 'T00:00:00Z') / 86400000);
+    const identity = String(sportId) + '|' + String(category);
+    let offset = 2166136261;
+    for (const char of identity) { offset ^= char.charCodeAt(0); offset = Math.imul(offset, 16777619); }
+    return templates[((day + (offset >>> 0)) >>> 0) % templates.length];
+  }
   let hash = 2166136261;
-  for (const char of String(seed)) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
+  for (const char of text) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
   return templates[(hash >>> 0) % templates.length];
 }
 
