@@ -2174,7 +2174,7 @@ function checkSessionReminders(){
  sessionReminderEventsForToday().forEach(ev=>{
   const category=ev.type==='match'?'match':ev.type==='recovery'?'recovery':'session';
   if(settings.categories[category]===false)return;
-  const hasEventTime=/^\\d{2}:\\d{2}$/.test(ev.time||'');
+  const hasEventTime=/^\d{2}:\d{2}$/.test(ev.time||'');
   const reminderTime=hasEventTime?ev.time:(settings.time||'08:00');
   const [hour,minute]=reminderTime.split(':').map(Number);
   const target=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hour||0,minute||0,0,0);
