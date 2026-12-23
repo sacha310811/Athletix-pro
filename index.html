@@ -2039,7 +2039,7 @@ async function syncNativeSessionReminders(){
   for(let offset=0;offset<90;offset++){
    const at=new Date(start);at.setDate(at.getDate()+offset);
    if(at.getDay()!==day)continue;
-   at.setHours(hour||18,minute||0,0,0);
+   at.setHours(Number.isFinite(hour)?hour:18,Number.isFinite(minute)?minute:0,0,0);
    const key='weekly@'+localDateKey(at),sportId=settings.coachSport||'hockey';
    const body=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,'weekly',key)||'Ton bilan hebdomadaire ATHLETIX est prêt.';
    addReminder(key,'Ton bilan ATHLETIX',body,at,sportId,'weekly');
@@ -2048,7 +2048,7 @@ async function syncNativeSessionReminders(){
  if(categories.coach){
   const [hour,minute]=(settings.coachTime||'09:00').split(':').map(Number),sportId=settings.coachSport||'hockey';
   for(let offset=0;offset<90;offset++){
-   const at=new Date(start);at.setDate(at.getDate()+offset);at.setHours(hour||9,minute||0,0,0);
+   const at=new Date(start);at.setDate(at.getDate()+offset);at.setHours(Number.isFinite(hour)?hour:9,Number.isFinite(minute)?minute:0,0,0);
    const key='coach@'+localDateKey(at);
    const body=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,'coach',key)||'Conseil ATHLETIX : avance progressivement et soigne ta technique.';
    addReminder(key,'Le conseil du coach',body,at,sportId,'coach');
