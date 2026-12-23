@@ -44,7 +44,7 @@ for (const token of [
 for (const token of ["const hasEventTime=/^\\d{2}:\\d{2}$/.test(ev.time||'')", "settings.time:'08:00'", 'if(hasEventTime)at.setMinutes(at.getMinutes()-30)']) {
   if (!index.includes(token)) throw new Error('Calcul de l’heure des rappels natifs incorrect : ' + token);
 }
-for (const token of ['checkExactNotificationSetting()', 'changeExactNotificationSetting()', 'isExactNotification:exactAlarmsAllowed', 'plugin.getPending()', 'const native=getAthletixLocalNotifications(),isNative=!!(native&&window.Capacitor?.isNativePlatform?.())', 'if(native&&window.Capacitor?.isNativePlatform?.())return;', 'getDate()+90'']) {
+for (const token of ['checkExactNotificationSetting()', 'changeExactNotificationSetting()', 'isExactNotification:exactAlarmsAllowed', 'plugin.getPending()', 'const native=getAthletixLocalNotifications(),isNative=!!(native&&window.Capacitor?.isNativePlatform?.())', 'if(native&&window.Capacitor?.isNativePlatform?.())return;', 'getDate()+90']) {
   if (!index.includes(token)) throw new Error('Protection des notifications Android manquante : ' + token);
 }
 const runSource = await readFile(join(root, 'run.js'), 'utf8');
