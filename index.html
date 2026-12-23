@@ -2009,7 +2009,7 @@ async function syncNativeSessionReminders(){
  if(!settings.enabled){localStorage.setItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY,'[]');return true}
  const start=new Date();start.setHours(0,0,0,0);
  const end=new Date(start);end.setDate(end.getDate()+30);
- const occurrences=calendarOccurrences(start,end).filter(ev=>['hockey','match','strength','run','recovery','other'].includes(ev.type)&&ev.time&&/^\d{2}:\d{2}$/.test(ev.time));
+ const occurrences=calendarOccurrences(start,end).filter(ev=>['hockey','match','strength','run','recovery','other'].includes(ev.type));
  let exactAlarmsAllowed=false;
  try{
   const exactStatus=await plugin.checkExactNotificationSetting();
@@ -2017,9 +2017,12 @@ async function syncNativeSessionReminders(){
  }catch(error){console.warn('État des alarmes exactes indisponible',error)}
  const notifications=[];
  for(const ev of occurrences){
-  const [hour,minute]=ev.time.split(':').map(Number);
+  const hasEventTime=/^\d{2}:\d{2}$/.test(ev.time||'');
+  const reminderTime=hasEventTime?ev.time:(/^\d{2}:\d{2}$/.test(settings.time||'')?settings.time:'08:00');
+  const [hour,minute]=reminderTime.split(':').map(Number);
   const at=new Date(ev.occurrenceDate+'T12:00:00');
-  at.setHours(hour,minute,0,0);at.setMinutes(at.getMinutes()-30);
+  at.setHours(hour,minute,0,0);
+  if(hasEventTime)at.setMinutes(at.getMinutes()-30);
   if(at<=new Date())continue;
   const key=String(ev.id)+'@'+ev.occurrenceDate;
   const title=ev.type==='match'?'Match à venir':ev.type==='strength'?'Séance de renforcement':ev.type==='run'?'Course à pied':ev.type==='recovery'?'Rappel de récupération':ev.type==='hockey'?'Entraînement de hockey':(ev.title||'Rappel ATHLETIX');
