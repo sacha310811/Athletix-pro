@@ -1,4 +1,6 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { pickNotificationMessage, validateNotificationTemplateBank } from './templates.mjs';
 
-// Expose the officially registered Capacitor plugin to the legacy application scripts.
+// Expose native notifications and the shared sport-specific message bank.
 window.ATHLETIX_LOCAL_NOTIFICATIONS = LocalNotifications;
+window.ATHLETIX_NOTIFICATION_MESSAGES = { pick: pickNotificationMessage, validate: validateNotificationTemplateBank };
