@@ -2008,7 +2008,7 @@ async function syncNativeSessionReminders(){
  if(previous.length){try{await plugin.cancel({notifications:previous.map(id=>({id}))})}catch(e){console.warn('Annulation des anciens rappels impossible',e)}}
  if(!settings.enabled){localStorage.setItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY,'[]');return true}
  const start=new Date();start.setHours(0,0,0,0);
- const end=new Date(start);end.setDate(end.getDate()+30);
+ const end=new Date(start);end.setDate(end.getDate()+90);
  const occurrences=calendarOccurrences(start,end).filter(ev=>['hockey','match','strength','run','recovery','other'].includes(ev.type));
  let exactAlarmsAllowed=false;
  try{
@@ -2046,23 +2046,25 @@ function getSessionReminderSettings(){try{return JSON.parse(localStorage.getItem
 function saveSessionReminderSettings(settings){localStorage.setItem(SESSION_REMINDER_KEY,JSON.stringify(settings))}
 function renderSessionReminderSettings(){
  const settings=getSessionReminderSettings(),time=document.getElementById('sessionReminderTime'),button=document.getElementById('enableSessionReminders'),status=document.getElementById('notificationStatus');
+ const native=getAthletixLocalNotifications(),isNative=!!(native&&window.Capacitor?.isNativePlatform?.());
  if(time)time.value=settings.time||'08:00';
  if(button)button.textContent=settings.enabled?'Désactiver les rappels':'Activer les rappels';
  if(status){
-  if(!('Notification'in window))status.textContent='Les notifications ne sont pas prises en charge par ce navigateur.';
+  if(!isNative&&(!('Notification'in window)))status.textContent='Les notifications ne sont pas prises en charge par ce navigateur.';
+  else if(isNative&&settings.enabled)status.textContent='Rappels Android activés · programmation locale sur cet appareil.';
   else if(settings.enabled&&Notification.permission==='granted')status.textContent='Rappels activés · chaque jour de hockey ou de renforcement prévu, à '+(settings.time||'08:00')+'.';
-  else if(Notification.permission==='denied')status.textContent='Les notifications sont bloquées dans les réglages du navigateur. Tu peux les autoriser depuis les paramètres du site.';
+  else if(!isNative&&Notification.permission==='denied')status.textContent='Les notifications sont bloquées dans les réglages du navigateur. Tu peux les autoriser depuis les paramètres du site.';
   else status.textContent=settings.enabled?'Autorisation des notifications nécessaire.':'Les rappels sont désactivés.';
  }
 }
 async function enableSessionReminders(){
  const settings=getSessionReminderSettings(),button=document.getElementById('enableSessionReminders');
  if(settings.enabled){settings.enabled=false;saveSessionReminderSettings(settings);await syncNativeSessionReminders();renderSessionReminderSettings();return}
- if(!('Notification'in window)){alert('Ce navigateur ne prend pas en charge les notifications.');return}
- if(!window.isSecureContext){alert('Les notifications nécessitent une connexion sécurisée HTTPS.');return}
+ const native=getAthletixLocalNotifications(),isNative=!!(native&&window.Capacitor?.isNativePlatform?.());
+ if(!isNative&&(!('Notification'in window))){alert('Ce navigateur ne prend pas en charge les notifications.');return}
+ if(!isNative&&!window.isSecureContext){alert('Les notifications nécessitent une connexion sécurisée HTTPS.');return}
  try{
-  const native=getAthletixLocalNotifications();
-  if(native&&window.Capacitor?.isNativePlatform?.()){
+  if(isNative){
    const permission=await native.requestPermissions();
    if(permission.display!=='granted'){renderSessionReminderSettings();alert('Autorisation de notifications non accordée dans Android.');return}
    if(typeof native.checkExactNotificationSetting==='function'){
@@ -2101,6 +2103,8 @@ async function sendSessionReminder(ev){
  }catch(error){console.warn('Notification ATHLETIX non envoyée',error)}
 }
 function checkSessionReminders(){
+ const native=getAthletixLocalNotifications();
+ if(native&&window.Capacitor?.isNativePlatform?.())return;
  const settings=getSessionReminderSettings();if(!settings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;
  const [hour,minute]=(settings.time||'08:00').split(':').map(Number),now=new Date(),target=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hour||0,minute||0,0,0);
  if(now<target||now-target>3*60*60*1000)return;
