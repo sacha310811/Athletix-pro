@@ -13,6 +13,7 @@ for (const sport of NOTIFICATION_SPORTS) for (const category of NOTIFICATION_CAT
   const messages = getNotificationTemplates(sport, category);
   if (messages.length !== 10 || messages.some(message => typeof message !== 'string' || message.length < 20)) throw new Error('Formulations de notification incomplètes : ' + sport + '/' + category);
   if (pickNotificationMessage(sport, category, 'validation-seed') !== pickNotificationMessage(sport, category, 'validation-seed')) throw new Error('Sélection de notification non déterministe.');
+  if (pickNotificationMessage(sport, category, 'event@2026-12-23') === pickNotificationMessage(sport, category, 'event@2026-12-24')) throw new Error('Les formulations quotidiennes doivent tourner sans répétition consécutive : ' + sport + '/' + category);
 }
 const required = [
   'index.html', 'run.js', 'sw.js', 'calendar.js', 'auth.html', 'auth.js',
