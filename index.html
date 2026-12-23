@@ -2025,8 +2025,11 @@ async function syncNativeSessionReminders(){
   if(hasEventTime)at.setMinutes(at.getMinutes()-30);
   if(at<=new Date())continue;
   const key=String(ev.id)+'@'+ev.occurrenceDate;
-  const title=ev.type==='match'?'Match à venir':ev.type==='strength'?'Séance de renforcement':ev.type==='run'?'Course à pied':ev.type==='recovery'?'Rappel de récupération':ev.type==='hockey'?'Entraînement de hockey':(ev.title||'Rappel ATHLETIX');
-  notifications.push({id:athletixNotificationId(key),title,body:(ev.title||title)+' · dans 30 minutes. Prépare-toi tranquillement et adapte-toi à tes sensations.',schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{eventId:ev.id,occurrenceDate:ev.occurrenceDate}});
+  const title=ev.type==='match'?'Match à venir':ev.type==='strength'?'Séance de renforcement':ev.type==='run'?'Course à pied':ev.type==='recovery'?'Récupération':ev.type==='hockey'?'Entraînement de hockey':(ev.title||'Rappel ATHLETIX');
+  const sportId=ev.type==='strength'?'strength':ev.type==='run'?'running':ev.type==='hockey'||ev.type==='match'?'hockey':(ev.sportId||'hockey');
+  const category=ev.type==='match'?'match':ev.type==='recovery'?'recovery':'session';
+  const message=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,category,key)||'Prépare ton matériel, échauffe-toi progressivement et adapte ton effort à tes sensations.';
+  notifications.push({id:athletixNotificationId(key),title,body:message,schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{eventId:ev.id,occurrenceDate:ev.occurrenceDate,sportId,category}});
  }
  let scheduleResult={notifications:[]};
  if(notifications.length)scheduleResult=await plugin.schedule({notifications});
@@ -2095,8 +2098,11 @@ function sessionReminderEventsForToday(){
  return calendarOccurrences(new Date(todayKey+'T12:00:00'),new Date(todayKey+'T12:00:00')).filter(ev=>ev.occurrenceDate===todayKey&&(ev.type==='hockey'||ev.type==='strength'));
 }
 async function sendSessionReminder(ev){
- const title=ev.type==='strength'?'Séance de renforcement ATHLETIX':'Entraînement de hockey';
- const body=(ev.title||title)+(ev.time?' · prévu à '+ev.time:'')+'. Pense à préparer tes affaires et à écouter tes sensations.';
+ const title=ev.type==='strength'?'Séance de renforcement ATHLETIX':ev.type==='run'?'Course à pied':ev.type==='match'?'Match à venir':ev.type==='recovery'?'Récupération':'Entraînement de hockey';
+ const sportId=ev.type==='strength'?'strength':ev.type==='run'?'running':ev.type==='hockey'||ev.type==='match'?'hockey':(ev.sportId||'hockey');
+ const category=ev.type==='match'?'match':ev.type==='recovery'?'recovery':'session';
+ const key=String(ev.id)+'@'+ev.occurrenceDate;
+ const body=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,category,key)||((ev.title||title)+'. Prépare-toi tranquillement et adapte-toi à tes sensations.');
  try{
   if(athletixSWRegistration&&athletixSWRegistration.showNotification){
    await athletixSWRegistration.showNotification(title,{body,icon:'./athletix-app-38.svg?v=445',badge:'./athletix-37.svg?v=445',tag:'athletix-session-'+ev.id+'-'+ev.occurrenceDate,data:{url:'./?v=445'}});
