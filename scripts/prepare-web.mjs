@@ -34,4 +34,9 @@ await cp(join(root, 'src'), join(out, 'src'), {
   force: true
 });
 
-console.log(`ATHLETIX PRO web assets copied to ${out}`);
+// Bundle the Capacitor Local Notifications plugin into the native web assets.
+const { spawnSync } = await import('node:child_process');
+const build = spawnSync('npx', ['esbuild', 'src/modules/notifications/native-bridge.mjs', '--bundle', '--platform=browser', '--format=iife', '--outfile=www/native-notifications.js'], { cwd: root, encoding: 'utf8' });
+if (build.status !== 0) throw new Error('Échec de compilation du pont de notifications :\\n' + build.stderr + build.stdout);
+
+console.log(`ATHLETIX PRO web assets copied to ${out}, native notifications bundled.`);
