@@ -783,6 +783,13 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
 <section id="calendar" class="hide"><div class="eyebrow">ORGANISATION SPORTIVE</div><h1>Mon calendrier</h1><p class="muted">Tes entraînements de hockey, tes matchs et tes autres activités. Une répétition hebdomadaire reste un seul événement enregistré : aucune copie en double.</p><div class="card"><div class="calendar-weekbar"><button class="secondary" onclick="shiftCalendarWeek(-7)">←</button><div style="text-align:center;flex:1"><b id="calendarWeekLabel">Cette semaine</b><div class="small">Vue sur 7 jours</div></div><button class="secondary" onclick="shiftCalendarWeek(7)">→</button></div><button class="ghost" style="width:100%;margin-bottom:10px" onclick="calendarGoToday()">Revenir à cette semaine</button><div id="calendarWeekList"></div></div><div class="card" id="calendarFormCard"><div class="eyebrow">AJOUTER AU PLANNING</div><h2 id="calendarFormTitle">Nouvel événement</h2><form onsubmit="return saveCalendarEvent(event)"><label>Nom de l'événement</label><input id="calendarTitle" maxlength="60" required placeholder="Ex. Entraînement avec le club"><div class="calendar-form-grid"><div><label>Type</label><select id="calendarType"><option value="hockey">Entraînement hockey</option><option value="match">Match</option><option value="strength">Renforcement ATHLETIX</option><option value="recovery">Récupération</option><option value="other">Autre</option></select></div><div><label>Date</label><input id="calendarDate" type="date" required></div><div><label>Heure (facultatif)</label><input id="calendarTime" type="time"></div><div><label>Durée (minutes, facultatif)</label><input id="calendarDuration" type="number" min="0" max="600" step="5" placeholder="Ex. 90"></div></div><label class="calendar-repeat"><input id="calendarRepeat" type="checkbox" onchange="toggleCalendarRepeat()"> Répéter chaque semaine</label><div id="calendarRepeatEndWrap" class="hide"><label>Répéter jusqu'au (facultatif)</label><input id="calendarRepeatEnd" type="date"></div><div class="actions" style="margin-top:8px"><button type="submit" id="calendarSaveBtn">Ajouter au calendrier</button><button type="button" class="secondary hide" id="calendarCancelBtn" onclick="resetCalendarForm()">Annuler</button></div></form></div><div class="card" id="notificationCard"><div class="eyebrow">RAPPELS · TON PLANNING</div><h2>Personnalise tes notifications</h2><p class="muted">Choisis les rappels que tu souhaites recevoir. Les réglages sont enregistrés sur cet appareil.</p><div class="row" style="align-items:end"><div><label for="sessionReminderTime">Heure par défaut des séances sans horaire</label><input id="sessionReminderTime" type="time" value="08:00"></div><div style="display:flex;align-items:end"><button id="enableSessionReminders" type="button" style="width:100%" onclick="enableSessionReminders()">Activer les rappels</button></div></div><div class="notification-preferences"><label><input type="checkbox" id="notifySession" checked> Rappels de séances</label><label><input type="checkbox" id="notifyMatch" checked> Matchs et compétitions</label><label><input type="checkbox" id="notifyRecovery" checked> Récupération</label><label><input type="checkbox" id="notifyWeekly"> Bilan hebdomadaire</label><div class="row"><div><label for="weeklyReminderDay">Jour du bilan</label><select id="weeklyReminderDay"><option value="0">Dimanche</option><option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option></select></div><div><label for="weeklyReminderTime">Heure du bilan</label><input id="weeklyReminderTime" type="time" value="18:00"></div></div><label><input type="checkbox" id="notifyCoach"> Conseil du coach</label><div class="row"><div><label for="coachReminderSport">Sport du conseil</label><select id="coachReminderSport"><option value="hockey">Hockey</option><option value="running">Course à pied</option><option value="strength">Musculation</option><option value="football">Football</option><option value="swimming">Natation</option><option value="cycling">Cyclisme</option><option value="tennis">Tennis</option><option value="basketball">Basketball</option></select></div><div><label for="coachReminderTime">Heure du conseil</label><input id="coachReminderTime" type="time" value="09:00"></div></div></div><p class="small" id="notificationStatus" aria-live="polite">Les rappels sont désactivés.</p><p class="small">Sur Android, les rappels programmés localement peuvent arriver même si l’application est fermée. Les séances avec horaire sont rappelées 30 minutes avant. Les autres rappels utilisent les jours et heures choisis. Dans un navigateur, la réception lorsque celui-ci est fermé n’est pas garantie.</p></div><div class="card"><h2>Le coach et ton planning</h2><p class="muted">Le coach consulte les prochains matchs et entraînements de hockey inscrits ici pour tenir compte de ta charge prévue. Le calendrier ne marque pas automatiquement une activité comme réalisée : note-la après l'avoir faite.</p></div></section><section id="coach" class="hide">
  <div class="eyebrow">TON ASSISTANT ATHLETIX</div><h1>Coach</h1>
  <p class="muted">Les informations essentielles en un coup d’œil. Appuie sur une rubrique pour ouvrir son contenu.</p>
+ <div class="card coach-action-card">
+  <div class="eyebrow">TON CAP DE LA SEMAINE</div>
+  <h2 id="coachActionTitle">Construisons une semaine équilibrée.</h2>
+  <p class="muted" id="coachActionText">Le coach ajuste ce repère selon tes activités, ton planning et tes sensations.</p>
+  <ul id="coachActionSteps" class="coach-action-steps"><li>Enregistre tes activités et ton état du jour.</li><li>Garde des temps de récupération.</li></ul>
+  <p class="small">Un repère indicatif, pas une obligation ni un programme médical.</p>
+ </div>
  <div class="coach-accordion-list">
   <details class="coach-accordion">
    <summary><span class="coach-accordion-icon">＋</span><span class="coach-accordion-copy"><b>Mon état du jour</b><small>Fatigue, sommeil, gêne et hockey</small></span><span class="coach-open-label">Voir</span></summary>
@@ -967,27 +974,27 @@ main section>h2,.section-heading h2{font-size:19px;letter-spacing:-.45px}
   <h2 style="font-size:25px;margin:17px 0 5px">Ton entraînement. <span style="color:#ff777d">Un niveau au-dessus.</span></h2>
   <p class="muted">Découvre les fonctionnalités prévues pour les athlètes qui veulent suivre leur progression plus précisément.</p>
   <div class="grid" style="margin-top:16px">
-   <div class="stat"><strong style="font-size:23px">5,99 €</strong><span>par mois</span></div>
-   <div class="stat"><strong style="font-size:23px">49,99 €</strong><span>par an · soit environ 4,17 €/mois</span></div>
+   <div class="stat"><strong style="font-size:23px">5,99 €</strong><span>par mois · facturation mensuelle</span></div>
+   <div class="stat"><strong style="font-size:23px">49,99 €</strong><span>par an · facturation annuelle</span><small style="display:block;margin-top:7px;color:#ff858a;font-size:10px">Économie de 21,89 € sur 12 mois</small></div>
   </div>
-  <p class="small" style="margin:10px 0 0">Tarifs envisagés · aucun paiement n’est proposé dans cette version de test.</p>
+  <p class="small" style="margin:10px 0 0">Prix envisagés : 5,99 €/mois ou 49,99 €/an (environ 4,17 €/mois). Aucun paiement ni renouvellement n’est activé dans cette version.</p>
  </div>
  <div class="section-heading"><div><div class="eyebrow">COMPARATIF</div><h2>Free ou Premium ?</h2></div></div>
  <div class="card">
   <div class="item"><b>✓ Programmes et séances</b><p class="muted">Free et Premium · organise et enregistre tes entraînements.</p></div>
   <div class="item"><b>✓ Calendrier et suivi de base</b><p class="muted">Free et Premium · garde une vue claire sur ton activité.</p></div>
-  <div class="item"><b>✦ Coach IA avancé</b><p class="muted">Premium · conseils plus détaillés et accompagnement approfondi.</p></div>
+  <div class="item"><b>✦ Coach ATHLETIX avancé</b><p class="muted">Premium prévu · recommandations enrichies à partir de tes séances, de tes sensations et de ton planning. Pas de promesse d’IA connectée.</p></div>
   <div class="item"><b>✦ Analyses et statistiques avancées</b><p class="muted">Premium · visualise les tendances et les progrès sur la durée.</p></div>
-  <div class="item"><b>✦ Programme multisport adaptatif</b><p class="muted">Premium · ajuste la planification selon les sports et la récupération.</p></div>
+  <div class="item"><b>✦ Programme multisport adaptatif</b><p class="muted">Premium prévu · propositions de planning tenant compte des sports pratiqués, des jours disponibles et de la récupération.</p></div>
   <div class="item"><b>✦ Bilans et rapports</b><p class="muted">Premium · consulte des synthèses détaillées de tes entraînements.</p></div>
  </div>
  <div class="card">
   <div class="eyebrow">APERÇU INTERACTIF</div>
   <h2 style="margin-top:7px">Tester les avantages Premium</h2>
-  <p class="muted">Active un aperçu local pour explorer l’interface. Cela ne crée pas d’abonnement et ne débloque aucun achat réel.</p>
-  <div id="premiumDemoStatus" class="notice" role="status">Mode aperçu désactivé · tu consultes l’offre Free.</div>
-  <button id="premiumDemoToggle" type="button" style="width:100%;margin-top:12px">Activer l’aperçu Premium</button>
-  <p class="small" style="margin-top:10px">Mode développeur uniquement · état enregistré sur cet appareil. Aucun paiement, prélèvement ou renouvellement automatique.</p>
+  <p class="muted">Active une simulation visuelle locale pour vérifier les états de l’offre. Elle ne débloque aucune fonction payante et ne crée aucun abonnement.</p>
+  <div id="premiumDemoStatus" class="notice" role="status">Simulation locale désactivée · aucun abonnement actif.</div>
+  <button id="premiumDemoToggle" type="button" style="width:100%;margin-top:12px">Activer la simulation locale</button>
+  <p class="small" style="margin-top:10px">Mode développeur uniquement · état enregistré sur cet appareil. Aucun droit Premium réel, paiement, prélèvement ou renouvellement automatique.</p>
  </div>
  <div class="notice warning"><b>Important :</b> les paiements seront ajoutés plus tard, après la mise en place de la validation sécurisée des abonnements et des comptes de paiement gérés par un adulte autorisé. Cette page ne facture rien.</div>
 </section>
@@ -1334,8 +1341,45 @@ function recoveryAssessment(){
  return {title,advice};
 }
 
+function renderCoachActionPlan(){
+ const r=readiness(),well=latestWell(),week=window.AthletixUnifiedActivity.summarize(getUnifiedAthletixActivities(),7);
+ const upcoming=typeof calendarUpcoming==='function'?calendarUpcoming(7):[];
+ const hasMatch=upcoming.some(event=>event.type==='match');
+ const title=document.getElementById('coachActionTitle'),copy=document.getElementById('coachActionText'),list=document.getElementById('coachActionSteps');
+ if(!title||!copy||!list)return;
+ let heading='Garde ton rythme habituel.',message='Tes données ne signalent pas de raison de modifier fortement ton organisation. La qualité et la récupération restent prioritaires.';
+ let actions=['Suis le planning déjà prévu, sans ajouter de séance pour atteindre un chiffre.','Note ton ressenti après les activités pour aider le coach à mieux t’accompagner.'];
+ if(r.level==='pain'||(well&&well.pain==='yes')){
+  heading='La priorité est de ne pas forcer.';
+  message='Tu as signalé une douleur ou une gêne. Mets de côté les mouvements douloureux et parles-en à un parent et à ton entraîneur.';
+  actions=['Ne cherche pas à compenser une séance manquée.','Demande conseil à un adulte qui t’accompagne avant de reprendre les mouvements gênants.'];
+ }else if(r.level==='easy'||(well&&well.fatigue==='high')){
+  heading='Cette semaine, protège ta récupération.';
+  message='Tes sensations indiquent que tu as besoin de garder de la marge. Le coach ne propose pas d’augmenter le travail.';
+  actions=['Privilégie le repos ou une activité douce si tu te sens bien.','Reprends le programme habituel quand tu te sens suffisamment reposé.'];
+ }else if(hasMatch||latestWell()?.nextMatch==='tomorrow'||latestWell()?.nextMatch==='2days'){
+  heading='Prépare ton prochain match sans te fatiguer.';
+  message='Le match prévu fait déjà partie de ta semaine. Laisse les consignes de ton équipe guider ta préparation.';
+  actions=['Garde les activités complémentaires légères et familières.','Prévois du temps pour manger, boire, dormir et récupérer normalement.'];
+ }else if(calendarHockeyToday()){
+  heading='Le hockey compte déjà dans ta journée.';
+  message='Ton entraînement ou ton match est prévu aujourd’hui. Il n’est pas nécessaire d’ajouter une séance physique.';
+  actions=['Concentre-toi sur la séance encadrée.','Observe tes sensations et récupère après l’activité.'];
+ }else if(week.days>=5){
+  heading='Ta semaine est déjà bien remplie.';
+  message='Plusieurs jours ont été actifs. Garde des journées de repos et ne cherche pas à augmenter le nombre de séances.';
+  actions=['Conserve les temps de récupération prévus.','Adapte ou déplace une activité si la fatigue augmente.'];
+ }else if(!week.sessions){
+  heading='Commençons par construire tes repères.';
+  message='Le coach a besoin de quelques activités enregistrées pour mieux comprendre ton organisation.';
+  actions=['Enregistre tes entraînements habituels dans les sports que tu pratiques.','Renseigne ton état du jour pour obtenir un conseil plus pertinent.'];
+ }
+ title.textContent=heading;copy.textContent=message;
+ list.innerHTML=actions.map(item=>'<li>'+esc(item)+'</li>').join('');
+}
+
 function coachAdvice(){
- renderWeeklyCoachFocus();recoveryAssessment();
+ renderCoachActionPlan();renderWeeklyCoachFocus();recoveryAssessment();
  const r=readiness(),titleBase='On garde le cap.';
  let title=titleBase,txt=r.reason,step='La qualité des mouvements et la récupération passent avant la quantité.';
  const weekEntries=recentEntries(7),hockeyDays=recentHockeyDays(7),scheduledHockey=calendarHockeyCount(7),hardCount=weekEntries.filter(e=>e.effort==='hard').length;
