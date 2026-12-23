@@ -14,10 +14,11 @@ function renderPremiumPreview() {
   const button = document.getElementById('premiumDemoToggle');
   if (!status || !button) return;
   status.textContent = enabled
-    ? 'Aperçu Premium activé sur cet appareil · aucun abonnement réel.'
-    : 'Mode aperçu désactivé · tu consultes l’offre Free.';
+    ? 'Simulation visuelle activée sur cet appareil · aucun droit Premium ni abonnement réel.'
+    : 'Simulation locale désactivée · aucun abonnement actif.';
   status.classList.toggle('success', enabled);
-  button.textContent = enabled ? 'Revenir à l’offre Free' : 'Activer l’aperçu Premium';
+  button.textContent = enabled ? 'Désactiver la simulation locale' : 'Activer la simulation locale';
+  button.setAttribute('aria-pressed', String(enabled));
 }
 
 function togglePremiumPreview() {
