@@ -114,6 +114,10 @@ for (const file of ['src/modules/programs/sport-program.mjs', 'src/modules/progr
   if (result.status !== 0) throw new Error('Syntaxe invalide dans ' + file + ':\\n' + result.stderr);
 }
 
+const nativeNotificationBridge = await readFile(join(root, 'src/modules/notifications/native-bridge.mjs'), 'utf8');
+if (!nativeNotificationBridge.includes("@capacitor/local-notifications") || !nativeNotificationBridge.includes("ATHLETIX_LOCAL_NOTIFICATIONS")) throw new Error('Pont natif de notifications Android absent.');
+if (!index.includes('native-notifications.js')) throw new Error('Pont natif de notifications non chargé avant le démarrage.');
+
 const manifest = JSON.parse(await readFile(join(root, 'manifest.webmanifest'), 'utf8'));
 const exercises = JSON.parse(await readFile(join(root, 'exercise-library.json'), 'utf8'));
 if (!manifest.name.includes('ATHLETIX PRO') || manifest.id === './') throw new Error('Identité PWA ATHLETIX PRO invalide.');
