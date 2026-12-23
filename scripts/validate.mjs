@@ -3,8 +3,11 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { validateNotificationTemplateBank } from '../src/modules/notifications/templates.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const notificationTemplateCount = validateNotificationTemplateBank();
+if (notificationTemplateCount !== 400) throw new Error('La banque de notifications doit contenir exactement 400 formulations.');
 const required = [
   'index.html', 'run.js', 'sw.js', 'calendar.js', 'auth.html', 'auth.js',
   'manifest.webmanifest', 'exercise-library.json', 'src/modules/programs/sport-program.mjs', 'src/modules/programs/programs-ui.js', 'src/modules/programs/planned-sessions.mjs', 'docs/database/training-programs.sql', 'docs/database/planned-training-sessions.sql', 'scripts/validate-programs.mjs',
