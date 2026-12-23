@@ -34,6 +34,9 @@ for (const token of [
 }
 const nativeReminderTimeFilter = "ev.time&&/^\\d{2}:\\d{2}$/.test(ev.time)";
 if (!index.includes(nativeReminderTimeFilter)) throw new Error('Filtre de date/heure des rappels natifs incorrect : les événements ne seraient pas planifiés.');
+for (const token of ['checkExactNotificationSetting()', 'changeExactNotificationSetting()', 'isExactNotification:exactAlarmsAllowed', 'plugin.getPending()']) {
+  if (!index.includes(token)) throw new Error('Protection des notifications Android manquante : ' + token);
+}
 const runSource = await readFile(join(root, 'run.js'), 'utf8');
 const calendarSource = await readFile(join(root, 'calendar.js'), 'utf8');
 if (!runSource.includes("RUN_DB_KEY='athletix_pro_run_data_v1'") || !runSource.includes("RUN_PREF_KEY='athletix_pro_run_preferences_v1'")) throw new Error('Clés de course ATHLETIX PRO incorrectes.');
