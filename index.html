@@ -2009,34 +2009,56 @@ async function syncNativeSessionReminders(){
  if(!settings.enabled){localStorage.setItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY,'[]');return true}
  const start=new Date();start.setHours(0,0,0,0);
  const end=new Date(start);end.setDate(end.getDate()+90);
+ const categories=settings.categories||{};
  const occurrences=calendarOccurrences(start,end).filter(ev=>['hockey','match','strength','run','recovery','other'].includes(ev.type));
  let exactAlarmsAllowed=false;
- try{
-  const exactStatus=await plugin.checkExactNotificationSetting();
-  exactAlarmsAllowed=exactStatus?.exactAlarm===true;
- }catch(error){console.warn('État des alarmes exactes indisponible',error)}
+ try{const exactStatus=await plugin.checkExactNotificationSetting();exactAlarmsAllowed=exactStatus?.exactAlarm===true}catch(error){console.warn('État des alarmes exactes indisponible',error)}
  const notifications=[];
  for(const ev of occurrences){
-  const hasEventTime=/^\d{2}:\d{2}$/.test(ev.time||'');
-  const reminderTime=hasEventTime?ev.time:(/^\d{2}:\d{2}$/.test(settings.time||'')?settings.time:'08:00');
+  const category=ev.type==='match'?'match':ev.type==='recovery'?'recovery':'session';
+  if(categories[category]===false)continue;
+  const hasEventTime=/^\\d{2}:\\d{2}$/.test(ev.time||'');
+  const reminderTime=hasEventTime?ev.time:(/^\\d{2}:\\d{2}$/.test(settings.time||'')?settings.time:'08:00');
   const [hour,minute]=reminderTime.split(':').map(Number);
-  const at=new Date(ev.occurrenceDate+'T12:00:00');
-  at.setHours(hour,minute,0,0);
+  const at=new Date(ev.occurrenceDate+'T12:00:00');at.setHours(hour,minute,0,0);
   if(hasEventTime)at.setMinutes(at.getMinutes()-30);
   if(at<=new Date())continue;
   const key=String(ev.id)+'@'+ev.occurrenceDate;
-  const title=ev.type==='match'?'Match à venir':ev.type==='strength'?'Séance de renforcement':ev.type==='run'?'Course à pied':ev.type==='recovery'?'Récupération':ev.type==='hockey'?'Entraînement de hockey':(ev.title||'Rappel ATHLETIX');
+  const title=category==='match'?'Match à venir':category==='recovery'?'Récupération':ev.type==='strength'?'Séance de renforcement':ev.type==='run'?'Course à pied':ev.type==='hockey'?'Entraînement de hockey':(ev.title||'Rappel ATHLETIX');
   const sportId=ev.type==='strength'?'strength':ev.type==='run'?'running':ev.type==='hockey'||ev.type==='match'?'hockey':(ev.sportId||'hockey');
-  const category=ev.type==='match'?'match':ev.type==='recovery'?'recovery':'session';
   const message=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,category,key)||'Prépare ton matériel, échauffe-toi progressivement et adapte ton effort à tes sensations.';
   notifications.push({id:athletixNotificationId(key),title,body:message,schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{eventId:ev.id,occurrenceDate:ev.occurrenceDate,sportId,category}});
+ }
+ const addReminder=(key,title,body,at,sportId,category)=>{
+  if(at<=new Date())return;
+  notifications.push({id:athletixNotificationId(key),title,body,schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{sportId,category}});
+ };
+ if(categories.weekly){
+  const day=Math.max(0,Math.min(6,Number(settings.weeklyDay)||0));
+  const [hour,minute]=(settings.weeklyTime||'18:00').split(':').map(Number);
+  for(let offset=0;offset<90;offset++){
+   const at=new Date(start);at.setDate(at.getDate()+offset);
+   if(at.getDay()!==day)continue;
+   at.setHours(hour||18,minute||0,0,0);
+   const key='weekly@'+localDateKey(at),sportId=settings.coachSport||'hockey';
+   const body=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,'weekly',key)||'Ton bilan hebdomadaire ATHLETIX est prêt.';
+   addReminder(key,'Ton bilan ATHLETIX',body,at,sportId,'weekly');
+  }
+ }
+ if(categories.coach){
+  const [hour,minute]=(settings.coachTime||'09:00').split(':').map(Number),sportId=settings.coachSport||'hockey';
+  for(let offset=0;offset<90;offset++){
+   const at=new Date(start);at.setDate(at.getDate()+offset);at.setHours(hour||9,minute||0,0,0);
+   const key='coach@'+localDateKey(at);
+   const body=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,'coach',key)||'Conseil ATHLETIX : avance progressivement et soigne ta technique.';
+   addReminder(key,'Le conseil du coach',body,at,sportId,'coach');
+  }
  }
  let scheduleResult={notifications:[]};
  if(notifications.length)scheduleResult=await plugin.schedule({notifications});
  let confirmedIds=notifications.map(n=>n.id);
  try{
-  const pending=await plugin.getPending();
-  const pendingIds=new Set((pending.notifications||[]).map(n=>n.id));
+  const pending=await plugin.getPending(),pendingIds=new Set((pending.notifications||[]).map(n=>n.id));
   confirmedIds=notifications.filter(n=>pendingIds.has(n.id)).map(n=>n.id);
   if(confirmedIds.length!==notifications.length)throw new Error('Certains rappels ne figurent pas dans la liste Android des notifications en attente.');
  }catch(error){console.warn('Vérification des rappels en attente impossible',error);if(error?.message?.includes('ne figurent pas'))throw error}
@@ -2045,20 +2067,35 @@ async function syncNativeSessionReminders(){
 }
 
 let athletixSWRegistration=null,sessionReminderTimer=null;
-function getSessionReminderSettings(){try{return JSON.parse(localStorage.getItem(SESSION_REMINDER_KEY))||{enabled:false,time:'08:00',sent:[]}}catch(e){return{enabled:false,time:'08:00',sent:[]}}}
+function getSessionReminderSettings(){
+ const defaults={enabled:false,time:'08:00',sent:[],categories:{session:true,match:true,recovery:true,weekly:false,coach:false},weeklyDay:0,weeklyTime:'18:00',coachSport:'hockey',coachTime:'09:00'};
+ try{const saved=JSON.parse(localStorage.getItem(SESSION_REMINDER_KEY))||{};return{...defaults,...saved,categories:{...defaults.categories,...(saved.categories||{})}}}catch(e){return defaults}
+}
 function saveSessionReminderSettings(settings){localStorage.setItem(SESSION_REMINDER_KEY,JSON.stringify(settings))}
 function renderSessionReminderSettings(){
- const settings=getSessionReminderSettings(),time=document.getElementById('sessionReminderTime'),button=document.getElementById('enableSessionReminders'),status=document.getElementById('notificationStatus');
+ const settings=getSessionReminderSettings(),button=document.getElementById('enableSessionReminders'),status=document.getElementById('notificationStatus');
  const native=getAthletixLocalNotifications(),isNative=!!(native&&window.Capacitor?.isNativePlatform?.());
- if(time)time.value=settings.time||'08:00';
+ const values={sessionReminderTime:settings.time,weeklyReminderDay:String(settings.weeklyDay),weeklyReminderTime:settings.weeklyTime,coachReminderSport:settings.coachSport,coachReminderTime:settings.coachTime,notifySession:settings.categories.session,notifyMatch:settings.categories.match,notifyRecovery:settings.categories.recovery,notifyWeekly:settings.categories.weekly,notifyCoach:settings.categories.coach};
+ for(const [id,value] of Object.entries(values)){const el=document.getElementById(id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=value}}
  if(button)button.textContent=settings.enabled?'Désactiver les rappels':'Activer les rappels';
  if(status){
   if(!isNative&&(!('Notification'in window)))status.textContent='Les notifications ne sont pas prises en charge par ce navigateur.';
-  else if(isNative&&settings.enabled)status.textContent='Rappels Android activés · programmation locale sur cet appareil.';
-  else if(settings.enabled&&Notification.permission==='granted')status.textContent='Rappels activés · chaque jour de hockey ou de renforcement prévu, à '+(settings.time||'08:00')+'.';
-  else if(!isNative&&Notification.permission==='denied')status.textContent='Les notifications sont bloquées dans les réglages du navigateur. Tu peux les autoriser depuis les paramètres du site.';
+  else if(isNative&&settings.enabled)status.textContent='Rappels Android activés · '+(JSON.parse(localStorage.getItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY)||'[]').length)+' notifications programmées sur cet appareil.';
+  else if(settings.enabled&&Notification.permission==='granted')status.textContent='Rappels activés dans ce navigateur. La réception application fermée n’est pas garantie.';
+  else if(!isNative&&Notification.permission==='denied')status.textContent='Les notifications sont bloquées dans les réglages du navigateur.';
   else status.textContent=settings.enabled?'Autorisation des notifications nécessaire.':'Les rappels sont désactivés.';
  }
+}
+function updateNotificationPreferences(){
+ const settings=getSessionReminderSettings();
+ settings.time=document.getElementById('sessionReminderTime')?.value||'08:00';
+ settings.weeklyDay=Number(document.getElementById('weeklyReminderDay')?.value||0);
+ settings.weeklyTime=document.getElementById('weeklyReminderTime')?.value||'18:00';
+ settings.coachSport=document.getElementById('coachReminderSport')?.value||'hockey';
+ settings.coachTime=document.getElementById('coachReminderTime')?.value||'09:00';
+ settings.categories={session:!!document.getElementById('notifySession')?.checked,match:!!document.getElementById('notifyMatch')?.checked,recovery:!!document.getElementById('notifyRecovery')?.checked,weekly:!!document.getElementById('notifyWeekly')?.checked,coach:!!document.getElementById('notifyCoach')?.checked};
+ saveSessionReminderSettings(settings);renderSessionReminderSettings();
+ if(settings.enabled&&window.Capacitor?.isNativePlatform?.())syncNativeSessionReminders().catch(error=>console.warn('Mise à jour des préférences de notifications impossible',error));
 }
 async function enableSessionReminders(){
  const settings=getSessionReminderSettings(),button=document.getElementById('enableSessionReminders');
