@@ -1989,6 +1989,41 @@ function importData(ev){let f=ev.target.files[0];if(!f)return;let reader=new Fil
 
 /* ATHLETIX 5.0 — rappels locaux pour les jours de séance */
 const SESSION_REMINDER_KEY='athletix_pro_session_reminders_v1';
+const ATHLETIX_NATIVE_REMINDER_IDS_KEY='athletix_pro_native_reminder_ids_v1';
+function getAthletixLocalNotifications(){
+ const cap=window.Capacitor;
+ return cap?.Plugins?.LocalNotifications||null;
+}
+function athletixNotificationId(value){
+ let hash=2166136261;
+ for(const char of String(value)){hash^=char.charCodeAt(0);hash=Math.imul(hash,16777619)}
+ return (hash>>>0)%2000000000+1;
+}
+async function syncNativeSessionReminders(){
+ const plugin=getAthletixLocalNotifications();
+ if(!plugin||!window.Capacitor?.isNativePlatform?.())return false;
+ const settings=getSessionReminderSettings();
+ let previous=[];try{previous=JSON.parse(localStorage.getItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY)||'[]')}catch(e){}
+ if(previous.length){try{await plugin.cancel({notifications:previous.map(id=>({id}))})}catch(e){console.warn('Annulation des anciens rappels impossible',e)}}
+ if(!settings.enabled){localStorage.setItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY,'[]');return true}
+ const start=new Date();start.setHours(0,0,0,0);
+ const end=new Date(start);end.setDate(end.getDate()+30);
+ const occurrences=calendarOccurrences(start,end).filter(ev=>['hockey','match','strength'].includes(ev.type)&&ev.time&&/^\\d{2}:\\d{2}$/.test(ev.time));
+ const notifications=[];
+ for(const ev of occurrences){
+  const [hour,minute]=ev.time.split(':').map(Number);
+  const at=new Date(ev.occurrenceDate+'T12:00:00');
+  at.setHours(hour,minute,0,0);at.setMinutes(at.getMinutes()-30);
+  if(at<=new Date())continue;
+  const key=String(ev.id)+'@'+ev.occurrenceDate;
+  const title=ev.type==='match'?'Match à venir':ev.type==='strength'?'Séance de renforcement':'Entraînement de hockey';
+  notifications.push({id:athletixNotificationId(key),title,body:(ev.title||title)+' · dans 30 minutes. Prépare-toi tranquillement et adapte-toi à tes sensations.',schedule:{at,allowWhileIdle:true},smallIcon:'ic_stat_icon_config_sample',iconColor:'#ff3038',extra:{eventId:ev.id,occurrenceDate:ev.occurrenceDate}});
+ }
+ if(notifications.length)await plugin.schedule({notifications});
+ localStorage.setItem(ATHLETIX_NATIVE_REMINDER_IDS_KEY,JSON.stringify(notifications.map(n=>n.id)));
+ return true;
+}
+
 let athletixSWRegistration=null,sessionReminderTimer=null;
 function getSessionReminderSettings(){try{return JSON.parse(localStorage.getItem(SESSION_REMINDER_KEY))||{enabled:false,time:'08:00',sent:[]}}catch(e){return{enabled:false,time:'08:00',sent:[]}}}
 function saveSessionReminderSettings(settings){localStorage.setItem(SESSION_REMINDER_KEY,JSON.stringify(settings))}
@@ -2005,14 +2040,20 @@ function renderSessionReminderSettings(){
 }
 async function enableSessionReminders(){
  const settings=getSessionReminderSettings(),button=document.getElementById('enableSessionReminders');
- if(settings.enabled){settings.enabled=false;saveSessionReminderSettings(settings);renderSessionReminderSettings();return}
+ if(settings.enabled){settings.enabled=false;saveSessionReminderSettings(settings);await syncNativeSessionReminders();renderSessionReminderSettings();return}
  if(!('Notification'in window)){alert('Ce navigateur ne prend pas en charge les notifications.');return}
  if(!window.isSecureContext){alert('Les notifications nécessitent une connexion sécurisée HTTPS.');return}
  try{
-  const permission=await Notification.requestPermission();
-  if(permission!=='granted'){renderSessionReminderSettings();alert('Autorisation non accordée. Tu peux la modifier dans les paramètres du navigateur.');return}
+  const native=getAthletixLocalNotifications();
+  if(native&&window.Capacitor?.isNativePlatform?.()){
+   const permission=await native.requestPermissions();
+   if(permission.display!=='granted'){renderSessionReminderSettings();alert('Autorisation de notifications non accordée dans Android.');return}
+  }else{
+   const permission=await Notification.requestPermission();
+   if(permission!=='granted'){renderSessionReminderSettings();alert('Autorisation non accordée. Tu peux la modifier dans les paramètres du navigateur.');return}
+  }
   settings.enabled=true;settings.time=document.getElementById('sessionReminderTime')?.value||'08:00';saveSessionReminderSettings(settings);
-  renderSessionReminderSettings();checkSessionReminders();
+  renderSessionReminderSettings();await syncNativeSessionReminders();checkSessionReminders();
  }catch(error){console.warn('Activation des rappels impossible',error);alert('Impossible d’activer les notifications sur cet appareil.')}
 }
 function updateSessionReminderTime(){
@@ -2045,6 +2086,7 @@ function checkSessionReminders(){
 }
 function startSessionReminderChecks(){
  renderSessionReminderSettings();
+ syncNativeSessionReminders().catch(error=>console.warn('Programmation des rappels Android impossible',error));
  const time=document.getElementById('sessionReminderTime');
  if(time&&!time.dataset.bound){time.dataset.bound='1';time.addEventListener('change',updateSessionReminderTime)}
  if(sessionReminderTimer)clearInterval(sessionReminderTimer);
