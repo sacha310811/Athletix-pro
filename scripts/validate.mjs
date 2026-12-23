@@ -32,8 +32,9 @@ for (const token of [
 ]) {
   if (!index.includes(token)) throw new Error('Élément ATHLETIX PRO absent : ' + token);
 }
-const nativeReminderTimeFilter = "ev.time&&/^\\d{2}:\\d{2}$/.test(ev.time)";
-if (!index.includes(nativeReminderTimeFilter)) throw new Error('Filtre de date/heure des rappels natifs incorrect : les événements ne seraient pas planifiés.');
+for (const token of ["const hasEventTime=/^\\d{2}:\\d{2}$/.test(ev.time||'')", "settings.time:'08:00'", 'if(hasEventTime)at.setMinutes(at.getMinutes()-30)']) {
+  if (!index.includes(token)) throw new Error('Calcul de l’heure des rappels natifs incorrect : ' + token);
+}
 for (const token of ['checkExactNotificationSetting()', 'changeExactNotificationSetting()', 'isExactNotification:exactAlarmsAllowed', 'plugin.getPending()']) {
   if (!index.includes(token)) throw new Error('Protection des notifications Android manquante : ' + token);
 }
