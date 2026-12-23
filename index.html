@@ -1992,7 +1992,7 @@ const SESSION_REMINDER_KEY='athletix_pro_session_reminders_v1';
 const ATHLETIX_NATIVE_REMINDER_IDS_KEY='athletix_pro_native_reminder_ids_v1';
 function getAthletixLocalNotifications(){
  const cap=window.Capacitor;
- return cap?.Plugins?.LocalNotifications||null;
+ return window.ATHLETIX_LOCAL_NOTIFICATIONS||cap?.Plugins?.LocalNotifications||null;
 }
 function athletixNotificationId(value){
  let hash=2166136261;
