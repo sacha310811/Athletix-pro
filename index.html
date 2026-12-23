@@ -2013,7 +2013,8 @@ async function syncNativeSessionReminders(){
  const occurrences=calendarOccurrences(start,end).filter(ev=>['hockey','match','strength','run','recovery','other'].includes(ev.type));
  let exactAlarmsAllowed=false;
  try{const exactStatus=await plugin.checkExactNotificationSetting();exactAlarmsAllowed=exactStatus?.exactAlarm===true}catch(error){console.warn('État des alarmes exactes indisponible',error)}
- const notifications=[];
+ const notifications=[],scheduledIds=new Set();
+ const addScheduled=notification=>{if(scheduledIds.has(notification.id))return;scheduledIds.add(notification.id);notifications.push(notification)};
  for(const ev of occurrences){
   const category=ev.type==='match'?'match':ev.type==='recovery'?'recovery':'session';
   if(categories[category]===false)continue;
@@ -2027,11 +2028,11 @@ async function syncNativeSessionReminders(){
   const title=category==='match'?'Match à venir':category==='recovery'?'Récupération':ev.type==='strength'?'Séance de renforcement':ev.type==='run'?'Course à pied':ev.type==='hockey'?'Entraînement de hockey':(ev.title||'Rappel ATHLETIX');
   const sportId=ev.type==='strength'?'strength':ev.type==='run'?'running':ev.type==='hockey'||ev.type==='match'?'hockey':(ev.sportId||'hockey');
   const message=window.ATHLETIX_NOTIFICATION_MESSAGES?.pick?.(sportId,category,key)||'Prépare ton matériel, échauffe-toi progressivement et adapte ton effort à tes sensations.';
-  notifications.push({id:athletixNotificationId(key),title,body:message,schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{eventId:ev.id,occurrenceDate:ev.occurrenceDate,sportId,category}});
+  addScheduled({id:athletixNotificationId(key),title,body:message,schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{eventId:ev.id,occurrenceDate:ev.occurrenceDate,sportId,category}});
  }
  const addReminder=(key,title,body,at,sportId,category)=>{
   if(at<=new Date())return;
-  notifications.push({id:athletixNotificationId(key),title,body,schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{sportId,category}});
+  addScheduled({id:athletixNotificationId(key),title,body,schedule:{at,allowWhileIdle:true},isExactNotification:exactAlarmsAllowed,iconColor:'#ff3038',extra:{sportId,category}});
  };
  if(categories.weekly){
   const day=Math.max(0,Math.min(6,Number(settings.weeklyDay)||0));
