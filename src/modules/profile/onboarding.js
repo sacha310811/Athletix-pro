@@ -478,7 +478,7 @@ async function openSettings() {
     </div>
     <div class="ap-section"><h2>Préférences communes</h2><p>Durée habituelle : <b>${escapeHtml(prefs.sessionDuration||'45')} min</b></p><p>Matériel : ${(prefs.equipment||[]).map(escapeHtml).join(', ')||'Non renseigné'}</p><p>Disponibilités : ${(prefs.weeklyAvailability||[]).map(x=>dayOptions.find(d=>d[0]===x)?.[1]||x).map(escapeHtml).join(', ')||'Non renseignées'}</p></div>
     <div class="ap-actions"><button id="apsClose" class="ap-btn ap-secondary">Fermer</button><button id="apsEdit" class="ap-btn ap-secondary">Modifier mon questionnaire</button><button id="apsSave" class="ap-btn ap-primary">Enregistrer</button></div>
-    <div class="ap-section"><button id="apsLogout" class="ap-btn ap-danger">Se déconnecter</button></div>
+    <div class="ap-section"><button id="apsLogout" class="ap-btn ap-danger">Se déconnecter</button><p class="ap-muted">Tu peux aussi demander la suppression définitive de ton compte et des données associées.</p><button id="apsDeleteAccount" class="ap-btn ap-danger" type="button">Supprimer mon compte</button></div>
    </div></div>`);
   $('apsClose').addEventListener('click',()=>{closeOverlay(root)});
   $('apsEdit').addEventListener('click',()=>{closeOverlay(root);buildQuestionnaire({preferences:prefs,sports:s||[]})});
@@ -493,6 +493,7 @@ async function openSettings() {
     }catch(err){showMessage(root,err.message||'Impossible d’enregistrer les modifications.')}
   });
   $('apsLogout').addEventListener('click',async()=>{await supabase.auth.signOut();location.replace('./auth.html')});
+  $('apsDeleteAccount').addEventListener('click',()=>{location.href='./delete-account.html'});
 }
 async function start() {
   injectStyles();
