@@ -45,6 +45,7 @@ jobs:
           test -f www/index.html
           test -f www/auth.html
           test -f www/auth.js
+          test -f www/delete-account.html
           test -f www/src/modules/profile/onboarding.js
           test -f www/src/modules/auth/registration-policy.mjs
           test -f www/src/modules/programs/programs-ui.js
