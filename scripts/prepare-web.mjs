@@ -13,6 +13,7 @@ const rootFiles = [
   'index.html',
   'auth.html',
   'auth.js',
+  'delete-account.html',
   'calendar.js',
   'anatomy-map.js',
   'run.js',
