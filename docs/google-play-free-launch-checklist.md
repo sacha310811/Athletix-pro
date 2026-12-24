@@ -22,7 +22,7 @@
 
 - Application Android : Capacitor 8.
 - Identifiant d'application prévu : `com.sacha310811.athletixpro` (à conserver après création de la fiche Play).
-- Cible Android préparée : API 36 ; confirmer la valeur réelle dans l'AAB final.
+- Cible Android attendue : API 36 avec la configuration Capacitor actuelle ; la valeur effective doit encore être vérifiée dans le build final avant soumission.
 - Le workflow construit un APK debug et un AAB release non signé.
 - Un AAB non signé n'est pas prêt à être envoyé sur Google Play.
 - Aucun test complet sur appareil physique n'a été confirmé.
@@ -39,10 +39,12 @@
 
 ### 2. Confidentialité et comptes — BLOQUANT
 
-- Aucune politique de confidentialité publique dédiée à ATHLETIX PRO n'a été repérée dans le dépôt lors de cette préparation.
-- Il faut rédiger et publier une politique exacte, qui décrit réellement les données collectées, leur usage, les services tiers (dont Supabase et les SDK), leur conservation, leur suppression et un contact de confidentialité.
-- L'application permet de créer un compte. Le code actuel comporte une déconnexion, mais aucun parcours de suppression de compte n'a été identifié dans l'interface ni dans le client.
-- Google Play exige une suppression de compte et des données accessible dans l'application et via une ressource web externe. Il faut construire et tester cette fonctionnalité avant soumission.
+- Une page de suppression de compte est maintenant intégrée aux paramètres de l'application et au build Android (delete-account.html).
+- Une Edge Function Supabase authentifiée (delete-account, JWT obligatoire) supprime le compte correspondant à la session validée. La page demande une connexion et une confirmation explicite.
+- La fonctionnalité n'a pas encore été testée de bout en bout sur un compte de test contrôlé : ne pas la déclarer conforme avant ce test.
+- La page externe n'est pas encore hébergée à une URL publique stable. Il faut publier cette page sur un hébergement public et vérifier qu'elle fonctionne indépendamment de l'application.
+- Le brouillon docs/privacy-policy-draft-fr.md existe dans le dépôt, mais contient des champs à compléter et ne doit pas être publié tel quel.
+- Le responsable doit confirmer les données réellement traitées, les services tiers, les durées de conservation, les transferts éventuels, le contact de confidentialité et le traitement des copies locales.
 - Ne pas remplir la déclaration Data safety par supposition : elle doit correspondre au comportement réel de l'application et de tous ses SDK.
 
 ### 3. Fiche Play et conformité
