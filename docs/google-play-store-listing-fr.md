@@ -6,7 +6,7 @@
 ATHLETIX PRO
 
 ## Description courte
-Planifie tes entraînements, enregistre tes séances et suis ta progression sportive.
+Planifie tes entraînements, note tes séances et suis ta progression sportive.
 
 ## Description longue
 
