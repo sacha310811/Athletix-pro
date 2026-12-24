@@ -27,7 +27,7 @@ Schéma `public` inspecté : les tables suivantes contiennent des données assoc
 
 Les données JSON et les champs de notes libres peuvent contenir des informations que l'utilisateur choisit d'ajouter. Leur contenu réel dépend de l'usage de l'application.
 
-Les politiques RLS inspectées sur ces tables limitent les opérations aux lignes appartenant à l'utilisateur authentifié. Cela doit être revérifié après toute modification de schéma.
+Les politiques RLS inspectées sur ces tables limitent les opérations aux lignes appartenant à l'utilisateur authentifié. Les clés étrangères vers `auth.users(id)` utilisent `ON DELETE CASCADE` sur les tables de profil, sports, programmes, séances et séances planifiées ; les entrées de séance sont également liées en cascade à leur séance. La suppression Auth devrait donc supprimer les lignes applicatives liées, sous réserve d'un test contrôlé. Cela doit être revérifié après toute modification de schéma.
 
 ## 3. Données conservées localement dans le navigateur / WebView
 
