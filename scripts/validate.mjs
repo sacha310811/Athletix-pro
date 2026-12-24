@@ -90,6 +90,17 @@ const deletePage = await readFile(join(root, 'delete-account.html'), 'utf8');
 for (const token of ['id="loginForm"', 'id="accountPanel"', 'DELETE_MY_ACCOUNT', "startsWith('athletix_pro_')", 'functions/v1/delete-account']) {
   if (!deletePage.includes(token)) throw new Error('Parcours de suppression incomplet : ' + token);
 }
+const deleteFunction = await readFile(join(root, 'supabase/functions/delete-account/index.ts'), 'utf8');
+for (const token of [
+  'authorization?.startsWith("Bearer ")',
+  'body?.confirmation !== "DELETE_MY_ACCOUNT"',
+  'auth.getUser(token)',
+  'auth.admin.deleteUser(userData.user.id)',
+  'SUPABASE_SERVICE_ROLE_KEY'
+]) {
+  if (!deleteFunction.includes(token)) throw new Error('Protection de la fonction de suppression absente : ' + token);
+}
+if (deleteFunction.includes('body.user_id') || deleteFunction.includes('body.userId')) throw new Error('La suppression ne doit jamais accepter un identifiant utilisateur fourni par le client.');
 const deletionModule = deletePage.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!deletionModule) throw new Error('Module JavaScript de suppression introuvable.');
 const deletionTempDir = await mkdtemp(join(tmpdir(), 'athletix-pro-delete-check-'));
