@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080809">
+<title>ATHLETIX PRO — Suppression du compte</title>
+<style>
+:root{color-scheme:dark;--bg:#080809;--panel:#151518;--line:#333338;--text:#f7f7f8;--muted:#a1a1aa;--red:#ff3038}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% -18%,#351014 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(100%,520px)}.brand{text-align:center;font-weight:950;letter-spacing:2px;margin-bottom:18px}.brand span{color:var(--red)}
+.card{background:linear-gradient(145deg,#19191d,#121215);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 48px #0008}
+.eyebrow{font-size:10px;letter-spacing:1.8px;color:#ff777d;font-weight:900}h1{font-size:26px;line-height:1.15;margin:7px 0 10px}p{color:var(--muted);font-size:13px}
+label{display:block;color:#ddd;font-size:12px;margin:15px 0 6px}input{width:100%;padding:13px;border:1px solid #3a3a41;border-radius:11px;background:#0d0d0f;color:white;font:inherit}
+button,.link{display:block;width:100%;border:0;border-radius:11px;padding:13px;margin-top:12px;font-weight:850;font-size:13px;text-align:center;text-decoration:none;cursor:pointer}
+.primary{background:var(--red);color:white}.secondary{background:#29292f;color:white;border:1px solid #45454d}
+.warning{padding:12px;border:1px solid #743037;border-radius:12px;background:#291316;color:#ffdadd;font-size:12px;margin:14px 0}
+.notice{padding:12px;border:1px solid #34343b;border-radius:12px;background:#101012;color:#ddd;font-size:12px;margin:12px 0}.notice.error{border-color:#743037;color:#ffdadd}.notice.success{border-color:#286b61;color:#d8fff6}
+.hidden{display:none!important}.footer{text-align:center;margin-top:16px;font-size:11px}.footer a{color:#ff858a}
+</style>
+</head>
+<body><main>
+<div class="brand">ATHLETIX <span>PRO</span></div>
+<section class="card">
+<div class="eyebrow">GESTION DES DONNÉES</div>
+<h1>Supprimer mon compte</h1>
+<p>Cette page permet à un utilisateur ATHLETIX PRO de demander la suppression définitive de son compte et des données associées dans les services ATHLETIX PRO.</p>
+<div class="warning"><b>Attention :</b> la suppression est définitive. Les profils sportifs, programmes et séances associés au compte seront supprimés. Cette action ne peut pas être annulée.</div>
+<div id="status" class="notice" role="status" aria-live="polite">Connecte-toi avec le compte à supprimer.</div>
+<form id="loginForm">
+<label for="email">Adresse e-mail du compte</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" required>
+<button class="primary" type="submit">Me connecter</button>
+</form>
+<div id="accountPanel" class="hidden">
+<p>Compte connecté : <b id="accountEmail"></b></p>
+<label for="confirmation">Pour confirmer, écris exactement SUPPRIMER</label>
+<input id="confirmation" autocomplete="off" spellcheck="false">
+<button id="deleteButton" class="primary" type="button">Supprimer définitivement mon compte</button>
+<button id="logoutButton" class="secondary" type="button">Se déconnecter</button>
+</div>
+</section>
+<div class="footer"><a href="./auth.html">Retour à la connexion</a> · <a href="./index.html">ATHLETIX PRO</a></div>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
+const URL='https://hvwrclmmytxhgasypncx.supabase.co';
+const KEY='sb_publishable_TkxxTvunSuu9yydx9j292A_97RhC1fR';
+const supabase=createClient(URL,KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+function status(message,type=''){ $('status').textContent=message; $('status').className='notice'+(type?' '+type:''); }
+function showAccount(user){ $('loginForm').classList.add('hidden'); $('accountPanel').classList.remove('hidden'); $('accountEmail').textContent=user.email||'Compte connecté'; }
+async function refresh(){const {data,error}=await supabase.auth.getUser();if(!error&&data.user)showAccount(data.user);}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('loginForm').querySelector('button');button.disabled=true;try{const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim().toLowerCase(),password:$('password').value});if(error)throw error;$('password').value='';showAccount(data.user);status('Identité confirmée. Tu peux demander la suppression.', 'success');}catch(error){status('Connexion impossible. Vérifie ton adresse e-mail et ton mot de passe.', 'error');}finally{button.disabled=false;}});
+$('deleteButton').addEventListener('click',async()=>{if($('confirmation').value.trim()!=='SUPPRIMER'){status('Écris exactement SUPPRIMER pour confirmer.', 'error');return;}const button=$('deleteButton');button.disabled=true;button.textContent='Suppression en cours…';try{const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError||!session?.access_token)throw new Error('session');const response=await fetch(URL+'/functions/v1/delete-account',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({confirmation:'DELETE_MY_ACCOUNT'})});if(!response.ok)throw new Error('delete');for(const key of Object.keys(localStorage)){if(key.startsWith('athletix_pro_'))localStorage.removeItem(key);}sessionStorage.clear();try{await supabase.auth.signOut({scope:'local'});}catch{}$('accountPanel').classList.add('hidden');$('loginForm').classList.add('hidden');status('La demande a été exécutée : le compte et les données associées côté ATHLETIX PRO ont été supprimés. Les copies locales sur d’autres appareils ne peuvent pas être effacées à distance par cette page.', 'success');}catch(error){status('La suppression n’a pas pu être confirmée. Réessaie plus tard ou contacte le support ATHLETIX PRO.', 'error');button.disabled=false;button.textContent='Supprimer définitivement mon compte';}});
+$('logoutButton').addEventListener('click',async()=>{await supabase.auth.signOut();$('accountPanel').classList.add('hidden');$('loginForm').classList.remove('hidden');status('Tu es déconnecté.');});
+await refresh();
+</script>
+</body></html>
