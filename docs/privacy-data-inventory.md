@@ -59,16 +59,17 @@ Les points suivants ne sont pas établis par le seul code et doivent être confi
 - région et conditions de traitement des sous-traitants, y compris les transferts éventuels hors EEE ;
 - journaux techniques et sauvegardes conservés par les fournisseurs ;
 - adresse de contact pour les demandes de confidentialité ;
-- procédure complète de suppression du compte, des données distantes et des données locales ;
-- traitement des demandes de suppression lorsque l'utilisateur possède des données locales sur un autre appareil.
+- traitement des copies locales sur d'autres appareils après suppression du compte ;
+- durées de conservation exactes des sauvegardes fournisseur.
 
 ## 6. Blocages avant une politique de confidentialité et la déclaration Google Play
 
 1. Finaliser l'inventaire des champs réellement remplis et des données libres/JSON.
 2. Confirmer les sous-traitants, leurs conditions et les durées de conservation.
-3. Construire et tester la suppression de compte dans l'application et sur une page web externe.
-4. Définir ce qui est effacé côté serveur, côté appareil et dans les sauvegardes gérées par les fournisseurs.
-5. Faire valider les mentions par l'adulte responsable du produit et, si nécessaire, un professionnel compétent en protection des données.
-6. Remplir Google Play Data safety seulement après cette validation.
+3. Le parcours de suppression est implémenté dans les paramètres de l'application et sur `delete-account.html`, avec une Edge Function Supabase authentifiée ; effectuer encore un test complet sur un compte de test contrôlé.
+4. Définir et documenter le traitement des copies locales sur d'autres appareils et des sauvegardes gérées par les fournisseurs.
+5. Confirmer les durées de conservation, les sous-traitants et leurs conditions.
+6. Faire valider les mentions par le responsable du produit et, si nécessaire, un professionnel compétent en protection des données.
+7. Remplir Google Play Data safety seulement après cette validation.
 
 Ne pas publier ce document comme politique de confidentialité : il contient des notes d'audit et des éléments encore à confirmer.
