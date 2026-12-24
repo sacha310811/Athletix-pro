@@ -1015,17 +1015,19 @@ function toggleMainMenu(force){
 }
 function scrollAthletixPageTop(){
  const reset=()=>{
-  window.scrollTo({top:0,left:0,behavior:'instant'});
+  window.scrollTo({top:0,left:0,behavior:'auto'});
   const root=document.scrollingElement;
   if(root)root.scrollTop=0;
   document.documentElement.scrollTop=0;
   document.body.scrollTop=0;
  };
- if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur?.();
+ const active=document.activeElement;
+ if(active&&active!==document.body&&active.matches?.('input,textarea,select'))active.blur();
  reset();
- requestAnimationFrame(()=>{reset();requestAnimationFrame(reset)});
+ requestAnimationFrame(()=>requestAnimationFrame(reset));
 }
 function go(id){
+ const pageChanged=window.athletixCurrentPageId!==id;
  if(['home','strength','workout'].includes(id))window.athletixCurrentSportId='strength';
  else if(id==='running'||id==='hockey')window.athletixCurrentSportId=id;
  else if(id==='apGenericSport'&&window.athletixActiveGenericSportId)window.athletixCurrentSportId=window.athletixActiveGenericSportId;
@@ -1045,7 +1047,7 @@ function go(id){
  if(runningMode)renderRun?.();
  if(hockeyMode)renderHockey();
  if(id==='progress')refreshAthletixCloudActivities();
- scrollAthletixPageTop();
+ if(pageChanged)scrollAthletixPageTop();
 }
 let guided=null,guidedTimerHandle=null,guidedSeconds=60,sessionClockHandle=null;
 function beginPlanned(name){document.getElementById('sessionType').value=name;go('workout');startGuidedSession(name)}
