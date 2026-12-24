@@ -86,6 +86,22 @@ for (const file of ['run.js', 'sw.js', 'calendar.js', 'anatomy-map.js', 'scripts
   if (result.status !== 0) throw new Error('Syntaxe invalide dans ' + file + ':\n' + result.stderr);
 }
 
+const deletePage = await readFile(join(root, 'delete-account.html'), 'utf8');
+for (const token of ['id="loginForm"', 'id="accountPanel"', 'DELETE_MY_ACCOUNT', "startsWith('athletix_pro_')", 'functions/v1/delete-account']) {
+  if (!deletePage.includes(token)) throw new Error('Parcours de suppression incomplet : ' + token);
+}
+const deletionModule = deletePage.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+if (!deletionModule) throw new Error('Module JavaScript de suppression introuvable.');
+const deletionTempDir = await mkdtemp(join(tmpdir(), 'athletix-pro-delete-check-'));
+try {
+  const deletionTemp = join(deletionTempDir, 'delete-account.mjs');
+  await writeFile(deletionTemp, deletionModule[1]);
+  const deletionCheck = spawnSync(process.execPath, ['--check', deletionTemp], { encoding: 'utf8' });
+  if (deletionCheck.status !== 0) throw new Error('Syntaxe invalide dans delete-account.html :\\n' + deletionCheck.stderr);
+} finally {
+  await rm(deletionTempDir, { recursive: true, force: true });
+}
+
 const authPage = await readFile(join(root, 'auth.html'), 'utf8');
 const authSource = await readFile(join(root, 'auth.js'), 'utf8');
 for (const token of ['id="signupForm"', 'id="loginForm"', 'id="resetRequestForm"', 'id="newPasswordForm"', 'type="module"']) {
@@ -112,6 +128,10 @@ if (!plannedSource.includes('buildMultisportPlannedSessionRows') || !programsUiS
 if (!programsUiSource.includes('maxSessionsPerWeek:6') || !programsUiSource.includes('blockedDates:')) throw new Error('Règles de répartition ou de récupération absentes.');
 
 const onboardingSource = await readFile(join(root, 'src/modules/profile/onboarding.js'), 'utf8');
+for (const token of ['apsDeleteAccount', 'delete-account.html']) {
+  if (!onboardingSource.includes(token)) throw new Error('Accès à la suppression de compte absent des paramètres : ' + token);
+}
+
 for (const token of ["REQUIRED_SPORT_IDS = Object.freeze(['strength','running'])", 'const MAX_SPORTS = 3', 'Tu peux choisir 3 sports maximum']) {
   if (!onboardingSource.includes(token)) throw new Error('Règle de questionnaire absente : ' + token);
 }
