@@ -90,7 +90,7 @@ const deletePage = await readFile(join(root, 'delete-account.html'), 'utf8');
 for (const token of ['id="loginForm"', 'id="accountPanel"', 'DELETE_MY_ACCOUNT', "startsWith('athletix_pro_')", 'functions/v1/delete-account']) {
   if (!deletePage.includes(token)) throw new Error('Parcours de suppression incomplet : ' + token);
 }
-const deletionModule = deletePage.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+const deletionModule = deletePage.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!deletionModule) throw new Error('Module JavaScript de suppression introuvable.');
 const deletionTempDir = await mkdtemp(join(tmpdir(), 'athletix-pro-delete-check-'));
 try {
