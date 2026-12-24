@@ -76,3 +76,20 @@ La version gratuite pourra être considérée prête à soumettre seulement lors
 ## Réintégration Premium plus tard
 
 Premium sera ajouté dans une mise à jour distincte, après intégration de Google Play Billing, validation serveur des achats, gestion des renouvellements/résiliations/remboursements et tests du parcours complet. Son absence dans la première version ne doit pas empêcher les fonctions gratuites de fonctionner.
+
+
+## Build technique du 24 décembre 2026
+
+- Workflow GitHub Actions : [run 51603563373](https://github.com/sacha310811/Athletix-pro/actions/runs/51603563373).
+- Commit construit : `956fae4969b3d9977ec16cd362e6bb52be8e264c`.
+- Résultat : toutes les étapes du job `validate-and-build` sont passées.
+- APK debug : artefact `ATHLETIX-PRO-android-debug-apk` (pour installation et essais).
+- AAB release : artefact `ATHLETIX-PRO-android-release-aab-unsigned` (non signé, donc pas prêt à téléverser sur Play Console).
+- Vérification d'archive : les deux archives ZIP téléchargées ont passé le contrôle d'intégrité ; les fichiers APK/AAB contiennent la page `delete-account.html`.
+- Limite : la réussite CI confirme les validations automatisées et la compilation, pas un test fonctionnel sur téléphone ni le test réel du parcours de suppression.
+
+## Documents préparés
+
+- `docs/google-play-guide-simple-fr.md` : guide simple des formalités et liens officiels.
+- `docs/privacy-policy-draft-fr.md` : brouillon interne à compléter et faire valider ; ne pas publier tel quel.
+- `supabase/functions/delete-account/index.ts` : source de la fonction de suppression déployée.
